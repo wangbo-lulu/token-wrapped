@@ -1,6 +1,8 @@
+import { extras, inventory, copilot } from './ecosystem.mjs'
 import { readdirSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
+import { lines, project } from './project.mjs'
 import { chatFile, extension, jsonLines } from './logs.mjs'
 import { cursor } from './cursor.mjs'
 import { database } from './database.mjs'
@@ -14,7 +16,7 @@ function entries(path) {
   }
 }
 
-function* roots(home) {
+function* roots(home, ledger, map) {
   const native = home === homedir()
   const config = native && (process.env.APPDATA || process.env.XDG_CONFIG_HOME) ||
     join(home, process.platform === 'darwin' ? 'Library/Application Support' :
@@ -22,7 +24,7 @@ function* roots(home) {
   const codex = native && process.env.CODEX_HOME || join(home, '.codex')
   yield join(codex, 'sessions')
   yield join(codex, 'archived_sessions')
-  yield join(native && process.env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects')
+  yield [join(native && process.env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects'), 'Claude Code']
   yield join(home, '.gemini/tmp')
   for (const name of ['antigravity', 'antigravity-cli', 'antigravity-insiders']) {
     yield join(home, '.gemini', name, 'conversations')
@@ -36,11 +38,7 @@ function* roots(home) {
   yield join(data, 'opencode', 'opencode.db')
   yield join(home, '.cursor/usage')
   yield join(home, '.cline/data/tasks')
-  for (const editor of ['Code', 'Code - Insiders', 'Cursor', 'VSCodium', 'Windsurf']) {
-    for (const ext of ['saoudrizwan.claude-dev', 'rooveterinaryinc.roo-cline']) {
-      yield join(config, editor, 'User/globalStorage', ext, 'tasks')
-    }
-  }
+  yield* extras(home, config, ledger, map)
 }
 
 function* files(path) {
@@ -51,19 +49,29 @@ function* files(path) {
   }
 }
 
-export function scan({ home = process.env.TOKEN_WRAPPED_HOME || homedir(), includeDirs = [] } = {}) {
+export function scan({ home = process.env.TOKEN_WRAPPED_HOME || homedir(), includeDirs = [], ledger = inventory('all') } = {}) {
   const map = new Map(), seen = new Set()
   for (const folder of includeDirs) {
     if (!statSync(folder).isDirectory()) throw new Error('Expected a directory for --include-dir.')
   }
-  for (const root of [...roots(home), ...includeDirs.map(p => resolve(p))]) {
+  const titles = new Map()
+  const index = join(home === homedir() && process.env.CODEX_HOME || join(home, '.codex'), 'session_index.jsonl')
+  if (statSync(index, { throwIfNoEntry: false })) {
+    for (const line of lines(index)) {
+      const entry = project(line, { id: 'id', thread_name: 'meta' })
+      if (entry?.id) titles.set(entry.id, entry.thread_name)
+    }
+  }
+  for (const source of [...roots(home, ledger, map), ...includeDirs.map(p => resolve(p))]) {
+    const [root, tool] = Array.isArray(source) ? source : [source]
     const single = basename(root) === 'opencode.db'
     if (single && !statSync(root, { throwIfNoEntry: false })) continue
     for (const file of single ? [root] : files(root)) {
       const name = basename(file)
       if (seen.has(file)) continue
       seen.add(file)
-      if (name.endsWith('.jsonl')) jsonLines(file, map)
+      if (tool === 'GitHub Copilot' && root.endsWith('chatSessions') && /\.jsonl?$/.test(name)) copilot(file, ledger)
+      else if (name.endsWith('.jsonl')) jsonLines(file, map, titles, tool, ledger)
       else if (name === 'ui_messages.json') {
         const roo = /(?:^|[\\/])(?:rooveterinaryinc\.roo-cline|\.?roo(?:[ -]code)?)[\\/]/i.test(file)
         extension(file, roo ? 'Roo Code' : 'Cline', map)

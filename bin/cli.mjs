@@ -6,15 +6,19 @@ import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { scan } from '../src/scanners/index.mjs'
 import { stats } from '../src/stats.mjs'
-import { demo } from '../src/demo.mjs'
+import { inventory } from '../src/scanners/ecosystem.mjs'
+import { workspace } from '../src/scanners/workspace.mjs'
+import { demo, sampleHistory } from '../src/demo.mjs'
 import { render } from '../src/render.mjs'
 
-const help = `token-wrapped 0.2.0
+const help = `token-wrapped 1.0.0
   --demo                Use fictional data only
   --year YYYY|all       Calendar year (default: this year)
   --lang en|zh          Language (default: en)
-  --theme light|dark    Initial appearance (default: light)
-  --view story|card     Six scenes or the static card (default: story)
+  --theme light|dark    Initial appearance (default: dark)
+  --view story|card     Ten scenes or the poster (default: story)
+  --anonymize           Remove project names from output
+  --repos DIR           Also find Git repositories here (repeatable)
   --include-dir DIR     Add a local log folder (repeatable)
   --out FILE            Write HTML, or JSON with --json
   --no-open             Don't launch a browser
@@ -22,19 +26,20 @@ const help = `token-wrapped 0.2.0
   --help                Show these options`
 
 function options(args) {
-  const o = { lang: 'en', theme: 'light', view: 'story', year: new Date().getFullYear(), includeDirs: [] }
+  const o = { lang: 'en', theme: 'dark', repos: [], view: 'story', year: new Date().getFullYear(), includeDirs: [] }
   while (args.length) {
     const key = args.shift()
-    if (['--demo', '--no-open', '--json', '--help'].includes(key)) {
+    if (['--demo', '--anonymize', '--no-open', '--json', '--help'].includes(key)) {
       o[key.slice(2)] = true
       continue
     }
-    if (!['--year', '--lang', '--theme', '--view', '--out', '--include-dir'].includes(key)) {
+    if (!['--year', '--repos', '--lang', '--theme', '--view', '--out', '--include-dir'].includes(key)) {
       throw new Error('Unknown option. Run token-wrapped --help.')
     }
     const value = args.shift()
     if (!value || value.startsWith('--')) throw new Error('Missing value for ' + key)
     if (key === '--include-dir') o.includeDirs.push(value)
+    else if (key === '--repos') o.repos.push(resolve(value))
     else o[key.slice(2)] = value
   }
   if (o.year !== 'all') {
@@ -79,7 +84,11 @@ function summary(s, lang) {
 function main() {
   const o = options(process.argv.slice(2))
   if (o.help) return console.log(help)
-  const result = stats(o.demo ? demo(o.year) : scan(o), o.year)
+  const ledger = inventory(o.year)
+  const rows = o.demo ? demo(o.year) : scan({ ...o, ledger })
+  const result = stats(rows, o.year)
+  result.ecosystem = ledger.summarize(rows, result.byTool)
+  Object.assign(result, workspace(rows, result, { ...o, ledger, sample: o.demo && sampleHistory(o.year) }))
   const content = o.json ? JSON.stringify(result, null, 2) + '\n' : render(result, o)
   if (o.json) process.stdout.write(content)
   if (o.json && !o.out) return

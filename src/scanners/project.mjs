@@ -50,7 +50,7 @@ export function project(bytes, schema, embedded = false) {
       const end = quote - Number(embedded)
       if (mode === 'offset') return [start, end]
       if (mode === 'id') return createHash('sha256').update(bytes.subarray(start, end)).digest('hex')
-      if (mode !== true || end - start > 160) return
+      if (mode === 'meta' ? end - start > 8192 : mode !== true || end - start > 160) return
       const value = bytes.toString('utf8', start, end)
       if (!value.includes('\\')) return value
       return JSON.parse('"' + value + '"')

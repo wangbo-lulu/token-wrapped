@@ -1,80 +1,77 @@
-# token-wrapped
+# token-wrapped · 1.0
 
-[简体中文](README.zh-CN.md) · MIT · Node.js 18+ · Zero runtime dependencies
+[简体中文](README.zh-CN.md) · MIT · Node.js 18+ · No runtime dependencies
 
-**Your year in AI coding, in six scenes.** Watch your token count climb, see your calendar light up and find out which model you reached for most. The finale reveals your coding persona and a card you can keep. Everything runs offline.
+**Your year in AI coding, in ten scenes.** Open a letter, follow the trail of your first recorded request, explore a solar system of local projects, and pick the project you want to remember. The HTML, piano score and poster work offline.
 
-![Opening scene of the animated report with fictional demo data](docs/preview-story.png)
+![A holographic letter opening a fictional year](docs/preview-story.png)
 
-<p>
-  <img width="49%" src="docs/preview-light.png" alt="English demo in Editorial Light with a calendar heatmap and token shares">
-  <img width="49%" src="docs/preview-dark.png" alt="Chinese demo in Obsidian Dark with the same fictional numbers">
-</p>
-
-## Try the demo
-
-From this checkout on Windows, macOS or Linux, run one command. No install or account required.
+## Start here
 
 ```sh
-node bin/cli.mjs --demo
+node bin/cli.mjs --demo --year 2026
+node bin/cli.mjs --year 2026 --repos ./my-projects --out ./wrapped.html --no-open
+node bin/cli.mjs --year 2026 --anonymize --view card
 ```
 
-All previews use fictional data. The demo never scans your logs.
+The demo uses four fictional projects and bypasses all local scanners. Run from this checkout on Windows, macOS or Linux. Use **Node.js 22.13+** for built-in SQLite support and a recent Git with `--since-as-filter` for repositories. Older Node versions report skipped databases. No account, server, package install or audio files are required.
 
-## Watch, pause, share
+## Watch your story
 
-Select **Open my 2026 recap** to begin. The four middle scenes advance every ten seconds. The last screen waits for you to export or replay.
+Open the envelope to start the original Web Audio piano loop. The vinyl button fades it in or out. Motion starts on even when the OS reduces motion. **FX** turns off motion explicitly. Use the arrows, wheel, progress segments or phone swipes to move. The play button advances every 12 seconds. Change theme or language at any point.
 
-- **Desktop** — Use ← / →, scroll, or click either side. Space pauses or resumes automatic paging.
-- **Phone** — Swipe up or left to advance, down or right to go back. Tap the play or pause icon to control the pace.
-- **Any screen** — Pick a progress segment to jump, switch language or theme, or go straight to your card. With reduced motion enabled, the report starts in manual mode and skips the animations.
+1. Open the letter and see the first recorded day, active days and exchanges.
+2. See total tokens, priced usage and the equivalent volume at 100,000 tokens per book.
+3. Tap a planet to inspect activity, sessions, repository commits, changed lines and token share. Arrows cycle through all projects, six planets at a time.
+4. Follow the language spectrum, quarterly leaders, hottest day and calendar. A ring tracks midnight requests.
+5. Explore a collaboration radar and common engineering terms. Meet your leading model and the tools detected locally.
+6. Pick a featured project, toggle masking, save the **1200 × 1800 PNG** or replay.
 
-On the last screen, point at a heatmap square for its daily total. Choose **Export PNG card 2×** to save a 1200 × 1500 image drawn on a local canvas. Only the card is exported. The book comparison in the story assumes 100,000 tokens per volume and counts cache usage, so it measures scale, not original text written.
+![Interactive project orbits, fictional demo only](docs/preview-projects.png)
 
-## Wrap your own year
+## Privacy and sharing
 
-```sh
-node bin/cli.mjs --year 2026
-```
+**The default HTML and JSON contain real project folder names.** The mask hides names on screen and in the exported poster. Anyone with the original HTML can still recover the names. Use **`--anonymize`** to omit them from the file entirely. In that mode the mask stays locked. Inspect dates, model names and tool presence before sharing.
 
-With no arguments, the CLI uses the current local year, prints a short summary and opens a standalone HTML file in your default browser. The file stays in a private temporary folder unless you choose a destination.
+Everything runs locally. The scanner projects usage, times and workspace metadata from logs without decoding prompt or reply bodies. Paths and session identifiers stay in memory. Only counts of a fixed engineering vocabulary leave the title analysis. Git supplies subjects and numeric diffs. The scanner never opens source files for analysis or contacts remotes. No analytics, remote fonts, external scripts or downloads are needed to view the report.
+
+## CLI
 
 | Option | Effect |
 | --- | --- |
-| `--view story` or `--view card` | Play the six-scene report by default, or open the static share card directly. |
-| `--year YYYY` or `--year all` | Select a calendar year or combine all years. In all-time mode the heatmap shows the latest year with activity. |
-| `--lang en` or `--lang zh` | Start in English or Chinese. Default is English. |
-| `--theme light` or `--theme dark` | Start in Editorial Light or Obsidian Dark. |
-| `--include-dir ./logs` | Add a local log folder. Repeat to add more. |
-| `--out ./wrapped.html` | Write to a chosen file, replacing existing contents. |
-| `--no-open` | Save the preview without launching a browser. |
-| `--json` | Emit aggregate JSON on stdout and skip the browser. With `--out`, also save the JSON there. |
+| `--demo` | Generate a reproducible fictional year. |
+| `--year YYYY` or `--year all` | Local year, defaulting to the current year. All-time mode shows the latest calendar and quarterly series. |
+| `--repos DIR` | Also discover repositories under a folder. Repeatable. Without it, only linked workspaces are considered. |
+| `--include-dir DIR` | Add a local usage log folder. Repeatable. |
+| `--anonymize` | Remove real project names from HTML or JSON. |
+| `--lang en` or `--lang zh` | Start in English (default) or Chinese. |
+| `--theme dark` or `--theme light` | Start in midnight (default) or ivory. |
+| `--view story` or `--view card` | Start at the letter (default) or poster. |
+| `--out FILE` | Save to this file, replacing existing contents. The default HTML goes to a temporary folder. |
+| `--no-open` | Do not launch a browser. |
+| `--json` | Print aggregates, optionally also writing them to the output file. |
 
-## Local sources
+Use `TOKEN_WRAPPED_HOME` for a separate local profile. Native scans respect `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, XDG configuration and data roots, Windows AppData and macOS Application Support.
 
-| Tool | What counts |
+## What gets counted
+
+| Source | Evidence |
 | --- | --- |
-| Codex CLI | Session and archive JSONL. Matches per-response usage to its event mirror and ignores unchanged cumulative totals. |
-| Claude Code | Assistant usage in project JSONL. Streamed blocks with the same message ID count once. |
-| Gemini CLI | Session JSON or JSONL under `~/.gemini/tmp`. Includes tool prompts and thinking, with cache hits split out. |
-| Antigravity | Desktop, CLI, Insiders and local Orca conversation databases. Reads SQLite step metadata only. Older binary archives are unsupported. |
-| OpenCode | Message JSON in local storage or `opencode.db`. Completed steps take priority over message totals. |
-| Cline / Roo Code | API usage in `ui_messages.json` from VS Code and compatible editors. Also scans local Cline tasks. Use a `roo` folder for extra Roo exports. |
-| Cursor | Save the usage export as `usage.csv` in `~/.cursor/usage` or pass its folder with `--include-dir`. No account access or transcript inference. |
+| Codex CLI | Session and archive JSONL, including Orca runtime and background usage. Response IDs, snapshot deltas and event mirrors prevent duplicate counting. |
+| Claude Code, Gemini CLI | Streamed assistant usage or Gemini JSON/JSONL counters, including cache hits and thinking. |
+| Antigravity | Step metadata in desktop, CLI, Insiders and Orca conversation SQLite files. Replayed steps count once. |
+| Orca | Completed-turn dates and sessions. Provider totals stay with their native tools. |
+| WorkBuddy, CodeBuddy | Per-message and function-call usage. Cached reads are part of input. Session context snapshots are excluded. |
+| Qoder, QoderCLI | Local project logs and Qoder desktop SQLite turn totals where present. A turn total without a breakdown goes into `unclassifiedTokens`. |
+| OpenCode | Stored messages or SQLite completed steps, preferring steps to message totals. |
+| Cursor, Cline, Roo Code | Cursor usage CSV in `~/.cursor/usage` or an extra folder. Cline/Roo task metadata in supported editors. |
+| Other local traces | Checks common roots for GitHub Copilot, Trae, Windsurf, Kiro, Aider, Cherry Studio, DeepSeek, Doubao, ChatGPT, Claude, Continue and Zed. Reads supported session headers when available. |
 
-JSON, JSONL, CSV and the demo work on Node.js 18+. **Use Node.js 22.13+ for SQLite** via the built-in `node:sqlite` module. Older runtimes report skipped databases. Missing tools are ignored. Damaged JSONL records are skipped individually. Only retained logs with usable counters contribute, so deleted sessions and unsupported formats leave gaps.
+A dated session without usable counters shows activity and **no count**. A known directory alone shows **trace only**. Neither is added as zero-token usage. Cloud-only activity, deleted history, opaque storage and unrecognized formats cannot be reconstructed. The inventory is evidence from this machine, not a billing statement.
 
-Set `TOKEN_WRAPPED_HOME` to scan a separate home directory layout instead of the usual locations. The native layout honors `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and XDG data/config locations.
+- **Attribution** uses the nearest local Git repository or a recognized project marker. Missing links stay unassigned. Shares divide by all measured tokens. Quarterly and peak leaders use linked tokens, then repository commits as a tie-breaker. Project days combine AI and Git activity.
+- **Git** counts reachable local commits across refs by committer date, including collaborators. Additions and deletions come from numstat, excluding binary line counts. Languages count changed file occurrences by known suffix, including Markdown. Renames count as removal plus addition.
+- **Timing** uses positive usage records and local dates. The earliest tied peak wins. Night share counts records from midnight through 04:59. The five radar scales cap at six models, 30 consecutive days, 120 records per active day, 40% night activity and eight languages. They describe usage patterns.
+- **Pricing** uses the fixed [rate table](src/stats.mjs) for fresh input, output, cache reads and writes. Unknown rates and unclassified totals remain unpriced. Actual subscriptions and long-context rates can differ. Reference pages include [OpenAI](https://developers.openai.com/api/docs/pricing/), [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [Google](https://ai.google.dev/gemini-api/docs/pricing) and [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing).
 
-## What stays private
-
-No telemetry, uploads, API calls, external fonts or CDN scripts. Mixed logs must pass through a local byte scanner. It skips prompt, reply, code and project-path values without decoding them as text. Opaque ID digests used for deduplication stay in memory. Each normalized observation contains only the tool, model, timestamp and four token counts. HTML and JSON contain aggregates only. Review model names and activity dates before sharing a card.
-
-## How to read the numbers
-
-- **Total tokens** add fresh input, output, cache reads and cache writes once each. The JSON report includes each component. Bars show the top three tools and models by share of all tokens.
-- **Peak and streak** use local calendar days with positive usage. A tie goes to the earliest date. The five heatmap shades show zero and four activity bands based on the year's active days.
-- **Night owl** is the share of usage records from 00:00 up to 05:00. For the latest time, 04:59 comes after 23:59. Titles reflect night activity, tool variety, volume or streak.
-- **API value** estimates what the recorded usage would cost at a fixed set of public short-context rates. Actual subscriptions, negotiated discounts, long contexts and cache lifetimes can differ. Unknown models still count toward usage and appear in `unpricedTokens`. The [rate table](src/stats.mjs) uses [OpenAI](https://developers.openai.com/api/docs/pricing/), [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [Google](https://ai.google.dev/gemini-api/docs/pricing) and [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) reference prices, including DeepSeek off-peak rates.
-
-Run `node --test` to check the scanners, calculations and CLI. If the project helped, a star is welcome. For a new log format, open an issue with a tiny fictional example. Please keep real logs private.
+Run `node --test` for local scanner, Git attribution, privacy, CLI and report tests. Use fictional examples in bug reports.

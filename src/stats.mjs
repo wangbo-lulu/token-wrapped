@@ -42,14 +42,16 @@ const ranked = map => Object.fromEntries([...map].sort(([a, x], [b, y]) => y - x
 export function stats(rows, year = new Date().getFullYear()) {
   const tools = new Map(), models = new Map(), days = new Map()
   let totalTokens = 0, inputTokens = 0, outputTokens = 0, cacheReadTokens = 0, cacheWriteTokens = 0
-  let price = 0, unpricedTokens = 0, night = 0, requests = 0, latest = -1
+  let unclassifiedTokens = 0, price = 0, unpricedTokens = 0, night = 0, requests = 0, latest = -1
   for (const row of rows) {
     const date = new Date(row.timestamp)
     const y = date.getFullYear()
     if (year !== 'all' && y !== Number(year)) continue
     const { tool, model, input_tokens: input, output_tokens: output,
       cache_read_tokens: read, cache_write_tokens: write } = row
-    const total = input + output + read + write
+    const extra = row.unclassified_tokens || 0
+    unclassifiedTokens += extra
+    const total = input + output + read + write + extra
     if (!total) continue
     const day = [y, pad(date.getMonth() + 1), pad(date.getDate())].join('-')
     days.set(day, (days.get(day) || 0) + total)
@@ -91,9 +93,9 @@ export function stats(rows, year = new Date().getFullYear()) {
   }
   const ratio = requests ? night / requests : 0
   return {
-    year, totalTokens, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens,
+    year, totalTokens, unclassifiedTokens, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens,
     estimatedCostUsd: Math.round(price / 10000) / 100, unpricedTokens,
-    peakDay, longestStreak, activeDays: dates.length, requests,
+    firstDay: dates[0] || null, peakDay, longestStreak, activeDays: dates.length, requests,
     nightOwl: { latest: latest < 0 ? null : pad(Math.floor(latest / 60) % 24) + ':' + pad(latest % 60), ratio },
     dailyMap, byTool: ranked(tools), byModel: ranked(models),
     persona: persona(totalTokens, ratio, tools.size, longestStreak)

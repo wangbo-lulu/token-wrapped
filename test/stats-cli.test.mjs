@@ -72,7 +72,7 @@ test('story and card use the same compact numbers in both languages', () => {
   assert.deepEqual(compact(0, false), ['0', ''])
 })
 
-test('CLI defaults to a six-scene offline story with an executable inline script', t => {
+test('CLI defaults to a ten-scene offline story with an executable inline script', t => {
   const dir = mkdtempSync(join(tmpdir(), 'tw-cli-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const output = join(dir, 'demo card.html')
@@ -85,10 +85,13 @@ test('CLI defaults to a six-scene offline story with an executable inline script
   assert.match(html, /lang="zh" data-theme="dark"/)
   assert.match(html, /data-view="story"/)
   assert.deepEqual(Array.from(html.matchAll(/<section id="(\w+)"/g), m => m[1]),
-    ['intro', 'tokens', 'peak', 'night', 'team', 'finale'])
-  assert.match(html, /prefers-reduced-motion: reduce/)
+    ['intro', 'first', 'tokens', 'projects', 'spectrum', 'peak', 'night', 'radar', 'team', 'finale'])
+  assert.doesNotMatch(html, /prefers-reduced-motion/)
+  assert.match(html, /requestAnimationFrame/)
+  assert.match(html, /new AudioContext/)
+  assert.match(html, /id="motion"/)
   new Script(html.split('<script>')[1].split('</script>')[0])
-  assert.match(html, /<canvas width="1200" height="1500"/)
+  assert.match(html, /<canvas width="1200" height="1800"/)
   assert.doesNotMatch(html, /https?:\/\/|fetch\(|XMLHttpRequest|WebSocket/)
   assert.doesNotMatch(render(stats([usage('2026-03-01', 1, '</script><bad>')], 2026)), /<bad>/)
 })
@@ -101,7 +104,7 @@ test('--view card opens the share card directly and leaves the JSON report uncha
   assert.equal(result.status, 0, result.stderr)
   const html = readFileSync(output, 'utf8')
   assert.match(html, /data-view="card"/)
-  assert.match(html, /<canvas width="1200" height="1500" id="card"/)
+  assert.match(html, /<canvas width="1200" height="1800" id="card"/)
   assert.match(html, /id="export"/)
   const json = view => {
     const run = cli('--demo', '--view', view, '--json')
@@ -118,4 +121,14 @@ test('bad CLI arguments fail with a useful error', () => {
   const invalid = cli('--demo', '--view', 'film')
   assert.notEqual(invalid.status, 0)
   assert.match(invalid.stderr, /--view story or --view card/)
+})
+test('demo orbits and poster use four fictional projects and CLI masking is irreversible', () => {
+  const args = ['--demo','--json','--year','2026','--repos','unused-in-demo']
+  const regular = JSON.parse(cli(...args).stdout)
+  assert.deepEqual(regular.projects.map(p=>p.name).sort(),['atlas-docs','chrono-sync','nebula-cli','pulse-ui'])
+  assert.equal(regular.projects.reduce((sum,p)=>sum+p.tokens,0),regular.totalTokens)
+  const masked = JSON.parse(cli(...args,'--anonymize').stdout)
+  assert.equal(masked.anonymized,true)
+  assert.equal(new Set(masked.projects.map(p=>p.alias.en)).size,4)
+  assert.doesNotMatch(render(masked), /atlas-docs|chrono-sync|nebula-cli|pulse-ui/)
 })

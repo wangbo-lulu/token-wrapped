@@ -10,22 +10,25 @@ const tokens = {
   input: true, output: true, thoughts: true, tool: true, cached: true,
   reasoning: true, cache: { read: true, write: true }
 }
+const context = { cwd: 'meta', path: { cwd: 'meta' }, sessionId: 'id', sessionID: 'id', title: 'meta', customTitle: 'meta' }
 const message = {
+  ...context,
   id: 'id', type: true, model: true, timestamp: true, tokens,
   role: true, modelID: true, time: { created: true, completed: true }
 }
 const record = {
   ...message, requestId: 'id', message: { id: 'id', model: true, usage: tokenFields },
   payload: {
-    type: true, model: true, response_id: 'id', usage: tokenFields,
+    ...context, id: 'id', type: true, model: true, response_id: 'id', usage: tokenFields,
     info: { total_token_usage: tokenFields, last_token_usage: tokenFields }
   }
 }
 
 // A common, disjoint accounting unit. ID digests are used only in the
 // in-memory de-duplication map and never become fields of an observation.
-export function collect(map, tool, id, model, time, input = 0, output = 0, read = 0, write = 0) {
+export function collect(map, tool, id, model, time, input = 0, output = 0, read = 0, write = 0, meta, unclassified = 0) {
   const counts = [input, output, read, write]
+  if (unclassified) counts.push(unclassified)
   if (!counts.every(n => Number.isSafeInteger(n) && n >= 0) || !counts.some(Boolean)) return
   const timestamp = new Date(time).getTime()
   if (time == null || !Number.isFinite(timestamp)) return
@@ -35,11 +38,18 @@ export function collect(map, tool, id, model, time, input = 0, output = 0, read 
     tool, model: /^[a-z0-9][\w.+-]{0,79}$/i.test(name) ? name : 'Unknown', timestamp,
     input_tokens: input, output_tokens: output, cache_read_tokens: read, cache_write_tokens: write
   }
+  if (unclassified) row.unclassified_tokens = unclassified
   const key = tool + ':' + (id || [timestamp, row.model, ...counts].join(','))
   const old = map.get(key)
   // Replayed streaming blocks can carry provisional output counts.
-  if (!old || output >= old.output_tokens) map.set(key, row)
+  if (!old || output >= old.output_tokens) {
+    map.set(key, row)
+    if (meta) origins.set(row, meta)
+  }
 }
+
+// Scanning context is deliberately absent from serializable usage rows.
+export const origins = new WeakMap()
 
 function codexCounts(u) {
   return [u.input_tokens ?? 0, u.output_tokens ?? 0, u.cached_input_tokens ?? 0,
@@ -77,10 +87,10 @@ function codex(row, state, map) {
   // Input contains cache hits/writes. Output already includes reasoning.
   const [input, output, read, write] = counts
   collect(map, 'Codex CLI', p.response_id, p.model ?? state.model, row.timestamp,
-    input - read - write, output, read, write)
+    input - read - write, output, read, write, state.meta)
 }
 
-function chat(row, map) {
+function chat(row, map, meta) {
   const { tokens: t, id } = row
   if (!t) return
   if (row.type === 'gemini') {
@@ -88,38 +98,57 @@ function chat(row, map) {
     // and model thoughts are separate components of totalTokenCount.
     collect(map, 'Gemini CLI', id, row.model, row.timestamp,
       (t.input ?? 0) - (t.cached ?? 0) + (t.tool ?? 0),
-      (t.output ?? 0) + (t.thoughts ?? 0), t.cached)
+      (t.output ?? 0) + (t.thoughts ?? 0), t.cached, 0, meta)
   } else if (row.role === 'assistant') {
     collect(map, 'OpenCode', id, row.modelID, row.time?.completed ?? row.time?.created,
-      t.input, (t.output ?? 0) + (t.reasoning ?? 0), t.cache?.read, t.cache?.write)
+      t.input, (t.output ?? 0) + (t.reasoning ?? 0), t.cache?.read, t.cache?.write, meta)
   }
 }
 
-export function jsonLines(file, map) {
-  const state = {}
+function metadata(r, prior, titles) {
+  const session = r.sessionID || r.sessionId || prior.session
+  return { session, cwd: r.cwd || r.path?.cwd || prior.cwd,
+    title: r.customTitle || r.title || titles?.get(session) || prior.title }
+}
+
+export function jsonLines(file, map, titles, source, ledger) {
+  const state = { meta: { session: file } }
   for (const line of lines(file)) {
     if (!line.includes('"usage"') && !line.includes('"token_count"') &&
         !line.includes('"turn_context"') && !line.includes('"session_meta"') &&
-        !line.includes('"tokens"')) continue
+        !line.includes('"tokens"') && !line.includes('"customTitle"') && !line.includes('"cwd"') && !line.includes('"title"') && !line.includes('"timestamp"')) continue
     const row = project(line, record)
     if (!row) continue
-    if (row.payload) codex(row, state, map)
+    if (row.type === 'session_meta' && row.payload?.id) state.meta.session = row.payload.id
+    const meta = metadata(row.payload || row, state.meta, titles)
+    if (row.customTitle) state.meta.title = row.customTitle
+    state.meta = meta
+    const tool = source || (row.payload ? 'Codex CLI' : row.type === 'assistant' && row.message ? 'Claude Code' : null)
+    if (tool && ['user','assistant','message','function_call','token_usage_record'].includes(row.type))
+      ledger.activity(tool, meta.session, row.timestamp, meta)
+    if (['WorkBuddy','CodeBuddy'].includes(source) && row.message?.usage) {
+      const u = row.message.usage, cached = u.cache_read_input_tokens || 0
+      // Both clients include hits in input. Their function calls carry usage too.
+      collect(map,source,row.id || row.message.id,row.model || row.message.model,row.timestamp,
+        u.input_tokens - cached,u.output_tokens,cached,0,meta)
+    } else if (row.payload) codex(row, state, map)
     else if (row.type === 'assistant' && row.message?.usage) {
       // Claude streams multiple blocks with the same message ID.
       // Here cache reads and creations are *additional* to fresh input.
       const m = row.message, u = m.usage
-      collect(map, 'Claude Code', m.id || row.requestId, m.model, row.timestamp,
-        u.input_tokens, u.output_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens)
-    } else chat(row, map)
+      collect(map, source || 'Claude Code', m.id || row.requestId, m.model, row.timestamp,
+        u.input_tokens, u.output_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens, meta)
+    } else chat(row, map, meta)
   }
 }
 
 export function chatFile(file, map) {
   const row = project(readFileSync(file), { ...message, messages: [message] })
   if (!row) return
+  const meta = metadata(row, { session: file })
   if (row.messages) {
-    for (const m of row.messages) chat(m, map)
-  } else chat(row, map)
+    for (const m of row.messages) chat(m, map, metadata(m, meta))
+  } else chat(row, map, meta)
 }
 
 const request = {
@@ -140,6 +169,6 @@ export function extension(file, tool, map) {
     const inclusive = r.apiProtocol === 'openai' || /^(openai\/)?(gpt-|o[134]-)/i.test(model)
     const cached = inclusive ? (r.cacheReads ?? 0) + (r.cacheWrites ?? 0) : 0
     collect(map, tool, row.ts, model, row.ts, (r.tokensIn ?? 0) - cached,
-      r.tokensOut, r.cacheReads, r.cacheWrites)
+      r.tokensOut, r.cacheReads, r.cacheWrites, { session: file })
   }
 }

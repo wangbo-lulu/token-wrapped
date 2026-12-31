@@ -1,80 +1,82 @@
-# token-wrapped
+# token-wrapped · 1.0
 
-[English](README.md) · MIT · Node.js 18+ · 零运行时依赖
+[English](README.md) · MIT · Node.js 18+ · 无运行时依赖
 
-**用六屏动画，回看这一年的 AI 编程。** 看 Token 数字滚到终点，看热力图逐周亮起，看看最晚那一次，你和 AI 忙到了几点。最后揭晓年度称号，留下一张可以分享的战绩卡。全程离线。
+**把这一年和 AI 一起做过的事，收进十幕离线传记。** 打开信封，点亮真实项目，看看什么时候最忙、哪些语言用得最多。最后挑一个自己喜欢的项目，印到年度海报上。
 
-![六屏年度报告的开场画面，使用虚构样例](docs/preview-story.png)
+![虚构数据演示的开场信封](docs/preview-story.png)
 
-<p>
-  <img width="49%" src="docs/preview-light.png" alt="英文浅白版样例，展示全年热力图和用量占比">
-  <img width="49%" src="docs/preview-dark.png" alt="中文暗黑版样例，两张图使用同一套虚构数据">
-</p>
-
-## 先试一下
-
-在 Windows、macOS 或 Linux 上进入项目目录，运行下面这行命令即可，无需安装依赖或登录。
+## 先看效果
 
 ```sh
-node bin/cli.mjs --demo --lang zh
+node bin/cli.mjs --demo --year 2026 --lang zh
+node bin/cli.mjs --year 2026 --repos ./my-projects --lang zh --out ./wrapped.html --no-open
+node bin/cli.mjs --year 2026 --lang zh --anonymize --view card
 ```
 
-上方预览均使用虚构数据。演示模式不会扫描本机日志。
+在 Windows、macOS 或 Linux 上进入仓库目录运行。演示模式只用四个虚构项目，不扫描本机。建议使用 **Node.js 22.13 及以上版本**，以便读取 SQLite。旧版 Node 会提示跳过数据库。分析 Git 需要本机安装支持 `--since-as-filter` 的 Git。全程无需账号、服务端和额外音频文件。
 
-## 翻页、暂停与分享
+## 十幕怎么玩
 
-点 **开启我的 2026 年度报告** 进入故事。中间四屏每十秒自动翻页，最后一屏会停下来，等你保存或重播。
+点击信封下方的按钮，浏览器会用 Web Audio 即时合成原创钢琴曲。点右上角黑胶唱片开关音乐。即使系统设置了减少动态效果，报告也会默认播放动画。点「动效」随时关闭。电脑可用方向键、滚轮和进度条，手机可滑动翻页。底部播放键每 12 秒自动翻一幕。
 
-- **电脑**可用 ← / →、滚轮，或点画面左右两侧翻页。空格键暂停或继续自动翻页。
-- **手机**向上或向左滑进入下一屏，向下或向右滑返回。点右上角的播放或暂停图标调整节奏。
-- **任意一屏**都可以点顶部分段进度条跳转，也能切换语言、配色或直达战绩卡。系统启用“减少动态效果”时，默认手动翻页并关闭动画。
-
-在最后一屏，把鼠标移到热力图方格上可查看当天用量。点 **导出高清 PNG 战绩卡 2×** 即可保存 1200 × 1500 的原图，按钮和进度条不会出现在图片里。报告按每册 10 万 Token 换算书籍数量，包含重复读取的缓存，仅用来帮助理解用量规模。
-
-## 生成自己的战绩卡
-
-```sh
-node bin/cli.mjs --year 2026 --lang zh
-```
-
-默认按本机当前年份统计，在终端打印摘要，并用默认浏览器打开独立的 HTML 文件。未指定输出位置时，预览保存在系统临时目录下的独立文件夹里。
-
-| 参数 | 用途 |
+| 幕次 | 你会看到 |
 | --- | --- |
-| `--view story` 或 `--view card` | 默认打开六屏动画报告，也可直接打开静态战绩卡。 |
-| `--year YYYY` 或 `--year all` | 指定自然年或合并所有年份。合并时热力图展示最近有活动的一年。 |
-| `--lang en` 或 `--lang zh` | 初始语言为英文或中文，默认英文。 |
-| `--theme light` 或 `--theme dark` | 初始配色为浅白或暗黑，默认浅白。 |
-| `--include-dir ./logs` | 追加本地日志目录，可多次传入。 |
-| `--out ./wrapped.html` | 写入指定文件，已有内容会被替换。 |
-| `--no-open` | 保存预览，跳过自动打开浏览器。 |
-| `--json` | 只向标准输出打印聚合 JSON，跳过浏览器。搭配 `--out` 还会把 JSON 写到指定文件。 |
+| 01–02 | 流光信封、最早留存的用量日期、活跃天数与互动次数 |
+| 03 | Token 总量、已知费率估值，以及按每本 10 万 Token 换算的阅读体量 |
+| 04 | 每组六颗项目行星，点选查看活跃天、会话、仓库提交、增删行数和用量占比。左右按钮可遍历全部项目 |
+| 05–06 | 按语言生成的光谱、季度主力项目、用量峰值日、连续活跃天数和日历热力图 |
+| 07–08 | 午夜时钟、五维协作雷达和从标题提取的通用工程词 |
+| 09 | 按用量选出的首席模型、本机检测到的工具及其记录情况 |
+| 10 | 年度人格、签文和可切换主打项目的海报。可下载 1200 × 1800 PNG 或重播 |
 
-## 可以统计哪些记录
+![虚构项目的交互星图](docs/preview-projects.png)
 
-| 工具 | 读取范围和口径 |
+## 分享前先看这段
+
+**默认 HTML 和 JSON 含真实项目目录名。** 页面「脱敏」会同步替换屏幕和 PNG 上的项目名，适合录屏。拿到原始 HTML 的人仍可读取原名。要分享文件，请生成时加 **`--anonymize`**，这样原名不会进入输出文件，页面也不能切回原名。分享前再核对日期、模型名和工具清单。
+
+程序在本地提取计数、时间和工作目录等元数据，不解码提示词、对话正文或代码片段。路径和会话标识只用于本机归因。会话标题和提交标题只输出白名单工程词的出现次数。仓库分析调用本机 Git 读取提交摘要和行数统计，不打开源码正文，不访问远程仓库。报告没有埋点、网络字体或外部脚本。
+
+## 命令行选项
+
+| 参数 | 作用 |
 | --- | --- |
-| Codex CLI | 会话及归档 JSONL。匹配单次请求与对应事件，跳过重复上报的累计值。 |
-| Claude Code | 项目 JSONL 中助手消息的用量。同一消息的多个流式片段只计一次。 |
-| Gemini CLI | `~/.gemini/tmp` 下的会话 JSON 和 JSONL。工具输入和思考用量分别计入输入、输出，缓存命中单列。 |
-| Antigravity | 桌面版、CLI、Insiders 及本地 Orca 会话的 SQLite 步骤元数据。暂不支持旧版二进制归档。 |
-| OpenCode | 本地消息 JSON 或 `opencode.db`。有分步用量时，优先汇总已完成的步骤。 |
-| Cline / Roo Code | VS Code 及兼容编辑器的 `ui_messages.json` 请求用量，也支持本地 Cline 任务。额外导入 Roo 时，把文件放在 `roo` 目录下。 |
-| Cursor | 将用量导出表存为 `~/.cursor/usage/usage.csv`，或用 `--include-dir` 指向该表所在目录。无需访问账号，也不会根据对话猜测用量。 |
+| `--demo` | 仅使用可复现的虚构数据。 |
+| `--year YYYY` 或 `--year all` | 默认本地当年。合并多年时，日历和季度迁徙各展示最近有记录的一年。 |
+| `--repos DIR` | 在指定目录下额外查找 Git 仓库，可重复。不传时只跟随会话目录。 |
+| `--include-dir DIR` | 添加本地日志目录，可重复。 |
+| `--anonymize` | 从 HTML、JSON 中移除真实项目名。 |
+| `--lang en` 或 `--lang zh` | 初始英文或中文，默认英文。 |
+| `--theme dark` 或 `--theme light` | 初始暗夜宇宙或浅白典藏，默认暗色。 |
+| `--view story` 或 `--view card` | 默认从信封开始，也可直达海报。 |
+| `--out FILE` | 指定输出文件，已有同名文件会被覆盖。默认保存在临时目录。 |
+| `--no-open` | 只保存，不启动浏览器。 |
+| `--json` | 打印汇总 JSON。配合输出参数可同时保存。 |
 
-演示和 JSON、JSONL、CSV 扫描支持 Node.js 18+。**扫描 SQLite 请使用 Node.js 22.13+**，程序直接调用内置的 `node:sqlite`。旧环境会提示哪些数据库被跳过。未安装的工具自动略过，损坏的 JSONL 行单独跳过。已删除的会话、缺少计数的记录和暂未支持的格式都可能使结果低于实际用量。
+可用 `TOKEN_WRAPPED_HOME` 指定独立的本地用户目录。默认扫描会识别 `CODEX_HOME`、`CLAUDE_CONFIG_DIR`、XDG 配置与数据目录、Windows AppData 和 macOS Application Support。
 
-如需切换整套用户目录，可设置 `TOKEN_WRAPPED_HOME`。本机默认扫描也遵循 `CODEX_HOME`、`CLAUDE_CONFIG_DIR` 和 XDG 数据、配置目录设置。
+## 工具记录怎么读
 
-## 隐私边界
+| 来源 | 统计依据 |
+| --- | --- |
+| Codex CLI | 当前与归档 JSONL，含 Orca 托管及后台任务。按响应标识、累计增量和镜像事件去重。 |
+| Claude Code、Gemini CLI | 助手流式用量或 Gemini JSON、JSONL 计数，区分缓存和思考用量。 |
+| Antigravity | 桌面端、CLI、Insiders 和 Orca 托管的 SQLite 步骤元数据。相同步骤只算一次。 |
+| Orca | 已完成轮次的日期和会话，底层模型用量保留在原生工具。 |
+| WorkBuddy、CodeBuddy | 逐条消息和函数调用用量，输入已包含缓存命中。上下文占用快照不累加。 |
+| Qoder、QoderCLI | 本地项目日志和可用的桌面版 SQLite 轮次总量。没有输入输出明细的部分单列为 `unclassifiedTokens`。 |
+| OpenCode | 本地消息或 SQLite 步骤，有完成步骤时优先使用步骤。 |
+| Cursor、Cline、Roo Code | Cursor 的用量 CSV 可放在 `~/.cursor/usage` 或额外日志目录。Cline 和 Roo 读取支持的编辑器任务元数据。 |
+| 其他本机痕迹 | 探测 GitHub Copilot、Trae、Windsurf、Kiro、Aider、Cherry Studio、DeepSeek、豆包、ChatGPT、Claude、Continue、Zed 等常见目录，有支持的会话头时读取活动日期。 |
 
-不联网、不上传、无遥测，不加载外部字体或 CDN 脚本。混合日志需要在本机按字节扫描。解析器按字段跳过提示词、回复、代码和项目路径，不将这些值解码成文本。用于去重的标识摘要只在内存中短暂保留。每条标准化记录只含工具、模型、时间和四类 Token 数。HTML 和 JSON 只包含聚合结果。分享前请确认模型名称和活跃日期可以公开。
+有会话但没有可用独立计数时，展示会话数和活跃天数，标记「Token 未公开」。只有目录时显示「仅本机痕迹」，不能据此认定当年用过。纯云端、已删除、不透明存储和未识别的格式都可能留下缺口。
 
 ## 数字怎么算
 
-- **总用量**合计普通输入、输出、缓存读取和缓存写入，四项互不重复。JSON 可查各项明细。横条按总用量占比展示前三个工具和模型。
-- **峰值和连肝**按本机自然日统计，有正用量才算活跃。峰值并列时取较早日期。热力图共五档，零用量占一档，其余四档按当年活跃日用量的四分位划分。
-- **深夜占比**按用量记录次数计算，范围从 00:00 到 05:00 之前。计算最晚时刻时，凌晨 04:59 排在 23:59 之后。称号根据深夜习惯、工具数量、总量或连续天数自动授予。
-- **API 等效估值**按固定的公开短上下文单价估算。订阅、折扣、长上下文和缓存时长均可能影响实际费用。未知模型计入总量，未计价部分可查 `unpricedTokens`。[单价表](src/stats.mjs) 参考 [OpenAI](https://developers.openai.com/api/docs/pricing/)、[Anthropic](https://platform.claude.com/docs/en/about-claude/pricing)、[Google](https://ai.google.dev/gemini-api/docs/pricing) 和 [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) 的公开价格，DeepSeek 采用低峰价。
+- **项目归因**取最近的本地 Git 仓库，或有常见项目标记文件的目录。失效或无法确认的关联不硬分。占比分母是全部已测 Token。季度与峰值日先看已关联的用量，用量相同时按仓库提交数选。项目活跃日合并会话和 Git 日期。
+- **仓库活动**按提交者时间统计本地各引用可达提交，含协作者。增删行来自 numstat，不计二进制行数。按已知后缀计算文件变更次数，含 Markdown。重命名计一次删除和一次新增。
+- **时间与雷达**按本地日历和正用量记录统计，峰值相同时取较早日期。深夜指 00:00 至 04:59。雷达五轴分别以 6 个模型、连续 30 天、活跃日均 120 条记录、40% 深夜占比、8 种语言为满刻度，用来描述习惯。
+- **参考估值**按[固定费率表](src/stats.mjs)对新输入、输出、缓存读取和写入分别计价，未知模型及未拆分总量不计价。实际订阅费用和长上下文价格会有差别。可查阅 [OpenAI](https://developers.openai.com/api/docs/pricing/)、[Anthropic](https://platform.claude.com/docs/en/about-claude/pricing)、[Google](https://ai.google.dev/gemini-api/docs/pricing) 和 [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) 的定价页。
 
-用 `node --test` 验证扫描、统计和命令行功能。如果这张卡片值得留念，欢迎点个 Star。想补充新的日志格式，可以在 Issue 里附一小段虚构样例，请勿上传真实日志。
+运行 `node --test` 验证扫描、项目归因、脱敏、命令行及报告输出。提交问题时请用虚构样例。
