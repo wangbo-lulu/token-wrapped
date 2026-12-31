@@ -105,3 +105,22 @@ test('the CLI stays offline without --ai and for aggregate JSON even with creden
     assert.ok(!run.stdout.includes(secret))
   }
 })
+
+
+test('private and masked recaps send the same ranked identifiers to cloud writers', async()=>{
+  const payloads=[]
+  for(const anonymized of [false,true]){
+    const local={...summary,anonymized,byModel:{'private-project':20}}
+    const ai=await writeStory(local,{lang:'zh'},{DEEPSEEK_API_KEY:secret},async(url,{body})=>{
+      assert.doesNotMatch(body,/private-|Cursor/)
+      payloads.push(JSON.parse(JSON.parse(body).messages[1].content))
+      return response(story)
+    })
+    assert.equal(ai.personaTitle,story.personaTitle)
+    if(!anonymized)assert.match(render({...local,ai}),/private-project/)
+  }
+  assert.deepEqual(payloads[0],payloads[1])
+  assert.equal(payloads[0].projects[0].key,'P1')
+  assert.equal(payloads[0].models[0].name,'M1')
+  assert.equal(payloads[0].tools[0].name,'T1')
+})

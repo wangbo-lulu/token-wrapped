@@ -1,10 +1,10 @@
-# token-wrapped · 1.2
+# token-wrapped · 2.0
 
 [简体中文](README.zh-CN.md) · MIT · Node.js 18+ · No runtime dependencies
 
-**Your year in AI coding, in ten scenes.** Open a letter, follow the trail of your first recorded request, explore a solar system of local projects, and pick the project you want to remember. The HTML, piano score and poster work offline.
+**Your year in AI coding, in ten scenes.** Open a letter, follow the trail of your first recorded request, explore a solar system of local projects, and pick the project you want to remember. The HTML, three synthesized scores and poster work offline.
 
-![Collaboration radar from the fictional demo](docs/preview-story.png)
+![Collaboration radar from the fictional demo](docs/preview-radar.png)
 
 ## Start here
 
@@ -22,28 +22,30 @@ The demo uses four fictional projects and bypasses all local scanners. Run from 
 
 | Provider | Run from the checkout |
 | --- | --- |
-| DeepSeek with `DEEPSEEK_API_KEY` | `node bin/cli.mjs --ai --anonymize --lang en` |
+| DeepSeek with `DEEPSEEK_API_KEY` | `node bin/cli.mjs --ai --lang en` |
 | OpenAI with `OPENAI_API_KEY` | `node bin/cli.mjs --ai --anonymize --lang en` |
 | Ollama with a locally installed model | `node bin/cli.mjs --ai --anonymize --ai-base-url http://127.0.0.1:11434/v1 --ai-model llama3.2` |
 
 Key priority is `TOKEN_WRAPPED_API_KEY` (optional `TOKEN_WRAPPED_BASE_URL` and `TOKEN_WRAPPED_MODEL`, defaults to OpenAI), then DeepSeek (`deepseek-chat`), then OpenAI (`gpt-4o-mini`). Set only the desired provider’s key. CLI overrides take precedence. Only use a trusted HTTPS endpoint as it receives the selected key. An explicit loopback URL runs without credentials.
 
-The request includes totals, monthly activity, peak and night statistics, leading tools and models, language and engineering term counts, and up to six numbered project summaries with a leading language and up to four terms from a fixed vocabulary. Active days measure calendar dates. The writer is told to avoid inferring conversation length, turns or hours worked. Project names never leave the scanner for AI writing. `--anonymize` also replaces tool and model names in the request with codes. Those tool and model names remain visible in the local report. Cloud usage may incur charges.
+The request includes totals, monthly activity, peak and night statistics, leading tools and models, language and engineering term counts, and up to six numbered project summaries with a leading language and up to four terms from a fixed vocabulary. Active days measure calendar dates. The writer is told to avoid inferring conversation length, turns or hours worked. Project names never leave the scanner for AI writing. Both private and masked requests use codes for projects, tools and models. Those tool and model names remain visible in the local report. Cloud usage may incur charges.
 
 AI writes the opening, project notes, peak, night, collaboration review, persona, motto and letter in the chosen language. Switching languages shows offline copy until you switch back. Missing credentials, timeouts and invalid replies produce a warning and an offline report. `--json` stays local.
 
 ## Watch your story
 
-Open the envelope to start the original Web Audio piano loop. The vinyl button fades it in or out. Motion starts on even when the OS reduces motion. **FX** turns off motion explicitly. Use the arrows, wheel, progress segments or phone swipes to move. The play button advances every 12 seconds. Change theme or language at any point.
+Break the seal or press Right to start. Click the record to mute, or the track name to switch between original piano, ambient and 8-bit arrangements synthesized with Web Audio. Toggle FX, language or the ivory edition at any point. Navigate with the arrows, wheel, progress bar or swipes. Play advances every 12 seconds.
 
-1. Open the letter and see the first recorded day, active days and exchanges.
-2. See total tokens, priced usage and the equivalent volume at 100,000 tokens per book.
-3. Tap a planet to inspect activity, sessions, repository commits, changed lines and token share. Arrows cycle through all projects, six planets at a time.
-4. Follow the language spectrum, quarterly leaders, hottest day and calendar. A ring tracks midnight requests.
-5. Explore a collaboration radar and common engineering terms. Meet your leading model and the tools detected locally.
-6. Pick a featured project, toggle masking, save the **1200 × 1800 PNG** or replay.
+1. Replay the pulse of your active days. The longest streak lights up in orange.
+2. Flip through four analogies under the sound wave. The estimates assume 1.35M tokens per 900k Chinese characters, 60 characters per minute, 365 days per year, 100k tokens per book, $2 per coffee and $1,299 per laptop. These are playful comparisons, not bills.
+3. Tap planets to inspect projects, six at a time. Explore the language mix by file changes, changed lines and quarterly leaders.
+4. Pick a colored day to see its top tool by token volume. Activity tiers start at 10% and 50% of peak usage. Tap the clock to slow the rain. Ties for latest time use the later date.
+5. Tap radar axes for scoring details. The chart keeps an inner margin for legibility. Read the actual scores at the vertices. Tap a medal for the record behind it.
+6. Hold for 1.2 seconds or reveal instantly. Set off fireworks, draw a fortune and choose a featured project. The **1200 × 1800 PNG** includes your latest fortune.
 
-![Tool ranking from the fictional demo](docs/preview-projects.png)
+![Gold medals from the fictional demo](docs/preview-medals.png)
+
+![Fortune and poster from the fictional demo](docs/preview-finale.png)
 
 ## Privacy and sharing
 
@@ -56,7 +58,7 @@ Scanning runs locally. The scanner projects usage, times and workspace metadata 
 | Option | Effect |
 | --- | --- |
 | `--demo` | Generate a reproducible fictional year. |
-| `--year YYYY` or `--year all` | Local year, defaulting to the current year. All-time mode shows the latest calendar and quarterly series. |
+| `--year YYYY` or `--year all` | Local year, defaulting to the current year. All-time mode shows the peak year’s calendar and latest quarterly series. |
 | `--repos DIR` | Also discover repositories under a folder. Repeatable. Without it, only linked workspaces are considered. |
 | `--include-dir DIR` | Add a local usage log folder. Repeatable. |
 | `--anonymize` | Remove real project names from HTML or JSON. |
@@ -64,7 +66,7 @@ Scanning runs locally. The scanner projects usage, times and workspace metadata 
 | `--ai-base-url URL` | Set the API base including `/v1`. |
 | `--ai-model MODEL` | Select the writing model. |
 | `--lang en` or `--lang zh` | Start in English (default) or Chinese. |
-| `--theme dark` or `--theme light` | Start in midnight (default) or ivory. |
+| `--theme dark` or `--theme light` | Use scene-specific palettes (default) or ivory. |
 | `--view story` or `--view card` | Start at the letter (default) or poster. |
 | `--out FILE` | Save to this file, replacing existing contents. The default HTML goes to a temporary folder. |
 | `--no-open` | Do not launch a browser. |

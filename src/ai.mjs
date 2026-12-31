@@ -20,8 +20,8 @@ function provider(options, env) {
 // Never forward report objects wholesale. Use stable ranks even with masking off,
 // so switching the mask in the viewer cannot reveal a name through the prose.
 function digest(s) {
-  const top = (values, prefix) => Object.entries(values).slice(0,6).map(([name,tokens],i) =>
-    ({ name: s.anonymized ? prefix + (i+1) : name, tokens }))
+  const top = (values, prefix) => Object.values(values).slice(0,6).map((tokens,i) =>
+    ({ name: prefix + (i+1), tokens }))
   const monthlyTokens = {}
   for (const [day, tokens] of Object.entries(s.dailyMap)) {
     const month = day.slice(0,7)

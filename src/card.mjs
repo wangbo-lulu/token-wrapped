@@ -6,7 +6,7 @@ export function compact(n, zh, hero = false) {
   return [amount.toFixed(places), unit]
 }
 
-export function drawCard(canvas,s,lang,light,name,quote,tools,title) {
+export function drawCard(canvas,s,lang,light,name,quote,tools,title,fortune) {
   const g=canvas.getContext('2d'), zh=lang==='zh'
   const tr=(a,b)=>zh?a:b
   const ink=light?'#191e40':'#fff6e7', soft=light?'#4b5276':'#c6c9e0', accent=light?'#934720':'#ffd394'
@@ -70,6 +70,6 @@ export function drawCard(canvas,s,lang,light,name,quote,tools,title) {
   })
   if(tools.length>featured.length)text('＋ '+(tools.length-featured.length)+tr(' 位搭档',' more'),80,1635,26,soft)
   line(1660)
-  text(tr('留给下一年的自己。','A LETTER TO NEXT YEAR.'),80,1720,31,accent)
+  text(fortune || tr('留给下一年的自己。','A LETTER TO NEXT YEAR.'),80,1720,34,accent,600,825)
   text('✦   01  /  01',931,1720,28,soft)
 }

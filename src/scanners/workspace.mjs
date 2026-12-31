@@ -103,7 +103,7 @@ function alias(index, lang) {
 export function workspace(rows, summary, { repos = [], anonymize = false, sample, ledger } = {}) {
   const { year, peakDay, totalTokens } = summary
   const projects = new Map(), paths = new Map(), roots = new Set(), titles = new Set()
-  const keywords = {}, spectrum = {}
+  const keywords = {}, spectrum = {}, languageLines = {}
   function words(title, project) {
     if (title) for (const [key,re] of Object.entries(vocabulary)) {
       if (re.test(title)) {
@@ -161,6 +161,7 @@ export function workspace(rows, summary, { repos = [], anonymize = false, sample
       p.deletions += del
       if (lang) {
         p.languages[lang] = (p.languages[lang] || 0) + 1
+        languageLines[lang] = (languageLines[lang] || 0) + add + del
         spectrum[lang] = (spectrum[lang] || 0) + 1
       }
     }
@@ -189,5 +190,5 @@ export function workspace(rows, summary, { repos = [], anonymize = false, sample
       sessions: sessions.size, activeDays: days.size, share: totalTokens ? p.tokens/totalTokens : 0, languages: langs, keywords: rank(p.keywords) }
   })
   return { projects: list, quarterly: Object.fromEntries(Object.entries(quarters).sort()), peakProject: peak,
-    languages: rank(spectrum), keywords: rank(keywords), anonymized: anonymize }
+    languages: rank(spectrum), languageLines, keywords: rank(keywords), anonymized: anonymize }
 }

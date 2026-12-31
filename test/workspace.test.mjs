@@ -47,6 +47,7 @@ test('joins nested cwd, repository history, keyword whitelist and date boundarie
   assert.equal(p.name,'fictional-river')
   assert.deepEqual([p.sessions,p.tokens,p.share,p.commits,p.activeDays,p.additions,p.deletions],[1,30,1,2,1,2,1])
   assert.deepEqual(p.languages,{TypeScript:1})
+  assert.deepEqual(w.languageLines,{TypeScript:3})
   assert.equal(w.quarterly['2026-Q2'].project,0)
   assert.deepEqual(w.peakProject,{project:0,commits:2,totalCommits:2,tokens:30})
   assert.deepEqual(p.keywords,{优化:1,修复:1,实测:1})

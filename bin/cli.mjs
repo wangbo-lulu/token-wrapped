@@ -12,14 +12,14 @@ import { demo, sampleHistory } from '../src/demo.mjs'
 import { render } from '../src/render.mjs'
 import { writeStory } from '../src/ai.mjs'
 
-const help = `token-wrapped 1.2.0
+const help = `token-wrapped 2.0.0
   --demo                Use fictional data only
   --year YYYY|all       Calendar year (default: this year)
   --lang en|zh          Language (default: en)
   --theme light|dark    Initial appearance (default: dark)
   --view story|card     Ten scenes or the poster (default: story)
   --anonymize           Remove project names from output
-  --ai                  Send aggregate statistics for optional AI writing (HTML only)
+  --ai                  Send rank-only identifiers and aggregates for optional AI writing (HTML only)
   --ai-base-url URL     Chat Completions API base, including /v1
   --ai-model MODEL      Override the writing model
   --repos DIR           Also find Git repositories here (repeatable)

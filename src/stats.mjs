@@ -41,6 +41,8 @@ const ranked = map => Object.fromEntries([...map].sort(([a, x], [b, y]) => y - x
 
 export function stats(rows, year = new Date().getFullYear()) {
   const tools = new Map(), models = new Map(), days = new Map()
+  const dailyTools = new Map(), dailyDetails = {}
+  let latestDate, streakEnd
   let totalTokens = 0, inputTokens = 0, outputTokens = 0, cacheReadTokens = 0, cacheWriteTokens = 0
   let unclassifiedTokens = 0, price = 0, unpricedTokens = 0, night = 0, requests = 0, latest = -1
   for (const row of rows) {
@@ -55,6 +57,9 @@ export function stats(rows, year = new Date().getFullYear()) {
     if (!total) continue
     const day = [y, pad(date.getMonth() + 1), pad(date.getDate())].join('-')
     days.set(day, (days.get(day) || 0) + total)
+    if (!dailyTools.has(day)) dailyTools.set(day, new Map())
+    const counts = dailyTools.get(day)
+    counts.set(tool, (counts.get(tool) || 0) + total)
     tools.set(tool, (tools.get(tool) || 0) + total)
     models.set(model, (models.get(model) || 0) + total)
     totalTokens += total
@@ -70,7 +75,9 @@ export function stats(rows, year = new Date().getFullYear()) {
     const minute = date.getHours() * 60 + date.getMinutes()
     if (minute < 300) night++
     // Sort the after-midnight portion after 23:59, with a 05:00 cutover.
-    latest = Math.max(latest, minute < 300 ? minute + 1440 : minute)
+    const clock = minute < 300 ? minute + 1440 : minute
+    if (clock > latest || clock === latest && day > latestDate) latestDate = day
+    latest = Math.max(latest, clock)
   }
 
   let previous, run = 0, longestStreak = 0, peakDay = null
@@ -80,6 +87,9 @@ export function stats(rows, year = new Date().getFullYear()) {
     const ordinal = Date.parse(day) / 86400000
     run = ordinal === previous + 1 ? run + 1 : 1
     previous = ordinal
+    if (run > longestStreak) streakEnd = day
+    const [tool, toolTokens] = Object.entries(ranked(dailyTools.get(day)))[0]
+    dailyDetails[day] = { tokens: days.get(day), tool, toolTokens }
     longestStreak = Math.max(longestStreak, run)
     if (!peakDay || days.get(day) > peakDay.tokens) peakDay = { date: day, tokens: days.get(day) }
   }
@@ -97,6 +107,7 @@ export function stats(rows, year = new Date().getFullYear()) {
     estimatedCostUsd: Math.round(price / 10000) / 100, unpricedTokens,
     firstDay: dates[0] || null, peakDay, longestStreak, activeDays: dates.length, requests,
     nightOwl: { latest: latest < 0 ? null : pad(Math.floor(latest / 60) % 24) + ':' + pad(latest % 60), ratio },
+    dailyDetails, latestDate: latestDate || null, lastDay: dates.at(-1) || null, streakEnd: streakEnd || null,
     dailyMap, byTool: ranked(tools), byModel: ranked(models),
     persona: persona(totalTokens, ratio, tools.size, longestStreak)
   }
