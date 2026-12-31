@@ -1,7 +1,7 @@
 {
   "name": "token-wrapped",
-  "version": "0.1.0",
-  "description": "A private, offline year in AI coding, in one shareable card.",
+  "version": "0.2.0",
+  "description": "Your year in AI coding in six offline scenes and one shareable card.",
   "type": "module",
   "bin": { "token-wrapped": "bin/cli.mjs" },
   "files": ["bin", "src", "README.zh-CN.md"],

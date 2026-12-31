@@ -9,11 +9,12 @@ import { stats } from '../src/stats.mjs'
 import { demo } from '../src/demo.mjs'
 import { render } from '../src/render.mjs'
 
-const help = `token-wrapped 0.1.0
+const help = `token-wrapped 0.2.0
   --demo                Use fictional data only
   --year YYYY|all       Calendar year (default: this year)
   --lang en|zh          Language (default: en)
   --theme light|dark    Initial appearance (default: light)
+  --view story|card     Six scenes or the static card (default: story)
   --include-dir DIR     Add a local log folder (repeatable)
   --out FILE            Write HTML, or JSON with --json
   --no-open             Don't launch a browser
@@ -21,14 +22,14 @@ const help = `token-wrapped 0.1.0
   --help                Show these options`
 
 function options(args) {
-  const o = { lang: 'en', theme: 'light', year: new Date().getFullYear(), includeDirs: [] }
+  const o = { lang: 'en', theme: 'light', view: 'story', year: new Date().getFullYear(), includeDirs: [] }
   while (args.length) {
     const key = args.shift()
     if (['--demo', '--no-open', '--json', '--help'].includes(key)) {
       o[key.slice(2)] = true
       continue
     }
-    if (!['--year', '--lang', '--theme', '--out', '--include-dir'].includes(key)) {
+    if (!['--year', '--lang', '--theme', '--view', '--out', '--include-dir'].includes(key)) {
       throw new Error('Unknown option. Run token-wrapped --help.')
     }
     const value = args.shift()
@@ -42,6 +43,7 @@ function options(args) {
   }
   if (!['zh', 'en'].includes(o.lang)) throw new Error('Use --lang zh or --lang en.')
   if (!['light', 'dark'].includes(o.theme)) throw new Error('Use --theme light or --theme dark.')
+  if (!['story', 'card'].includes(o.view)) throw new Error('Use --view story or --view card.')
   return o
 }
 

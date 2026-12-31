@@ -1,3 +1,11 @@
+export function compact(n, zh, hero = false) {
+  const scale = zh ? [[1e8, '亿'], [1e4, '万']] : [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]
+  const [k, unit] = scale.find(([v]) => n >= v) || [1, '']
+  const amount = n / k
+  const places = k === 1 || (!hero && amount >= 100) ? 0 : hero && amount < 10 ? 2 : 1
+  return [amount.toFixed(places), unit]
+}
+
 // This function is also the offline renderer embedded in each HTML file.
 // All measurements use the actual 1200 × 1500 export pixel grid.
 export function drawCard(canvas, s, lang, theme) {
@@ -19,13 +27,6 @@ export function drawCard(canvas, s, lang, theme) {
   const period = s.year === 'all' ? 'ALL TIME' : year
   const label = period + '  AI CODING WRAPPED'
   const money = n => n.toLocaleString('en-US', { maximumFractionDigits: n < 10 ? 2 : 0 })
-  function compact(n, hero = false) {
-    const scale = zh ? [[1e8, '亿'], [1e4, '万']] : [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]
-    const [k, unit] = scale.find(([v]) => n >= v) || [1, '']
-    const amount = n / k
-    const places = k === 1 || (!hero && amount >= 100) ? 0 : hero && amount < 10 ? 2 : 1
-    return [amount.toFixed(places), unit]
-  }
   function rect(x, y, w, h, r, color) {
     g.beginPath()
     g.roundRect(x, y, w, h, r)
@@ -95,7 +96,7 @@ export function drawCard(canvas, s, lang, theme) {
   rect(64, 143, 1072, 2, 1, rule)
   orbit()
   text(tr('累计 Token', 'TOTAL TOKENS'), 66, 222, zh ? 32 : 26, 700, muted, 'left', 540, zh ? 0 : 2.2)
-  const [value, unit] = compact(s.totalTokens, true)
+  const [value, unit] = compact(s.totalTokens, zh, true)
   const size = text(value, 56, 389, 184, 700, ink, 'left', unit ? 506 : 628, -7)
   text(unit, 76 + size, 387, zh ? 84 : 116, 700, blue, 'left', 124)
   const partial = s.unpricedTokens > 0
@@ -110,7 +111,7 @@ export function drawCard(canvas, s, lang, theme) {
   const peakDate = peak?.date.split('-').map(Number)
   const when = peak ? tr(peakDate[1] + ' 月 ' + peakDate[2] + ' 日', months[peakDate[1] - 1] + ' ' + peakDate[2]) : '—'
   const items = [
-    [tr('单日峰值', 'Peak day'), peak ? compact(peak.tokens).join('') : '—', when,
+    [tr('单日峰值', 'Peak day'), peak ? compact(peak.tokens, zh).join('') : '—', when,
       'M2 19 9 6 13 13 16 9 22 19Z'],
     [tr('最长连肝', 'Best streak'), String(s.longestStreak), tr('连续活跃天数', 'days in a row'),
       'M12 2 C13 9 4 10 5 16 A7 7 0 0 0 19 16 Q20 11 16 8 Q16 12 13 12 Q16 7 12 2Z'],

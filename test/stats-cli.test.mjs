@@ -4,6 +4,8 @@ import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { Script } from 'node:vm'
+import { compact } from '../src/card.mjs'
 import { stats } from '../src/stats.mjs'
 import { render } from '../src/render.mjs'
 
@@ -63,7 +65,14 @@ test('demo JSON is deterministic and does not access the provided log directory'
   assert.equal(Object.values(data.dailyMap).reduce((a, b) => a + b), data.totalTokens)
 })
 
-test('CLI writes a self-contained bilingual HTML file and a plain piped summary', t => {
+test('story and card use the same compact numbers in both languages', () => {
+  assert.deepEqual(compact(2384974498, true, true), ['23.8', '亿'])
+  assert.deepEqual(compact(2384974498, false, true), ['2.38', 'B'])
+  assert.deepEqual(compact(29808278, true), ['2981', '万'])
+  assert.deepEqual(compact(0, false), ['0', ''])
+})
+
+test('CLI defaults to a six-scene offline story with an executable inline script', t => {
   const dir = mkdtempSync(join(tmpdir(), 'tw-cli-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const output = join(dir, 'demo card.html')
@@ -74,13 +83,39 @@ test('CLI writes a self-contained bilingual HTML file and a plain piped summary'
   assert.doesNotMatch(result.stdout, /\x1b/)
   const html = readFileSync(output, 'utf8')
   assert.match(html, /lang="zh" data-theme="dark"/)
+  assert.match(html, /data-view="story"/)
+  assert.deepEqual(Array.from(html.matchAll(/<section id="(\w+)"/g), m => m[1]),
+    ['intro', 'tokens', 'peak', 'night', 'team', 'finale'])
+  assert.match(html, /prefers-reduced-motion: reduce/)
+  new Script(html.split('<script>')[1].split('</script>')[0])
   assert.match(html, /<canvas width="1200" height="1500"/)
   assert.doesNotMatch(html, /https?:\/\/|fetch\(|XMLHttpRequest|WebSocket/)
   assert.doesNotMatch(render(stats([usage('2026-03-01', 1, '</script><bad>')], 2026)), /<bad>/)
+})
+
+test('--view card opens the share card directly and leaves the JSON report unchanged', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'tw-view-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const output = join(dir, 'card.html')
+  const result = cli('--demo', '--view', 'card', '--no-open', '--out', output)
+  assert.equal(result.status, 0, result.stderr)
+  const html = readFileSync(output, 'utf8')
+  assert.match(html, /data-view="card"/)
+  assert.match(html, /<canvas width="1200" height="1500" id="card"/)
+  assert.match(html, /id="export"/)
+  const json = view => {
+    const run = cli('--demo', '--view', view, '--json')
+    assert.equal(run.status, 0, run.stderr)
+    return JSON.parse(run.stdout)
+  }
+  assert.deepEqual(json('story'), json('card'))
 })
 
 test('bad CLI arguments fail with a useful error', () => {
   const result = cli('--year', 'yesterday')
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /--year YYYY/)
+  const invalid = cli('--demo', '--view', 'film')
+  assert.notEqual(invalid.status, 0)
+  assert.match(invalid.stderr, /--view story or --view card/)
 })

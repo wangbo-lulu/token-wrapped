@@ -2,7 +2,9 @@
 
 [简体中文](README.zh-CN.md) · MIT · Node.js 18+ · Zero runtime dependencies
 
-**Your year in AI coding, on one card.** Find your busiest day, your most-used model and the share of requests you made past midnight. Everything runs offline.
+**Your year in AI coding, in six scenes.** Watch your token count climb, see your calendar light up and find out which model you reached for most. The finale reveals your coding persona and a card you can keep. Everything runs offline.
+
+![Opening scene of the animated report with fictional demo data](docs/preview-story.png)
 
 <p>
   <img width="49%" src="docs/preview-light.png" alt="English demo in Editorial Light with a calendar heatmap and token shares">
@@ -17,7 +19,17 @@ From this checkout on Windows, macOS or Linux, run one command. No install or ac
 node bin/cli.mjs --demo
 ```
 
-The two previews above use fictional data. The demo never scans your logs. Switch language or theme, point at a heatmap square for the daily total, then click **Export PNG 2×**. The download is a 1200 × 1500 image drawn directly on a local canvas.
+All previews use fictional data. The demo never scans your logs.
+
+## Watch, pause, share
+
+Select **Open my 2026 recap** to begin. The four middle scenes advance every ten seconds. The last screen waits for you to export or replay.
+
+- **Desktop** — Use ← / →, scroll, or click either side. Space pauses or resumes automatic paging.
+- **Phone** — Swipe up or left to advance, down or right to go back. Tap the play or pause icon to control the pace.
+- **Any screen** — Pick a progress segment to jump, switch language or theme, or go straight to your card. With reduced motion enabled, the report starts in manual mode and skips the animations.
+
+On the last screen, point at a heatmap square for its daily total. Choose **Export PNG card 2×** to save a 1200 × 1500 image drawn on a local canvas. Only the card is exported. The book comparison in the story assumes 100,000 tokens per volume and counts cache usage, so it measures scale, not original text written.
 
 ## Wrap your own year
 
@@ -29,6 +41,7 @@ With no arguments, the CLI uses the current local year, prints a short summary a
 
 | Option | Effect |
 | --- | --- |
+| `--view story` or `--view card` | Play the six-scene report by default, or open the static share card directly. |
 | `--year YYYY` or `--year all` | Select a calendar year or combine all years. In all-time mode the heatmap shows the latest year with activity. |
 | `--lang en` or `--lang zh` | Start in English or Chinese. Default is English. |
 | `--theme light` or `--theme dark` | Start in Editorial Light or Obsidian Dark. |
