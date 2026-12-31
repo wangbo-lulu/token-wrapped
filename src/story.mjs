@@ -22,7 +22,14 @@ export function story(s) {
   const dictionary={修复:'Fix',优化:'Tune',上线:'Ship',实测:'Test',架构:'Design',重构:'Refactor',移动端:'Mobile',自动化:'Automate',权限:'Access',界面:'UI',排查:'Debug',打包:'Build',文档:'Docs',数据库:'Data'}
   const word=k=>zh?k:dictionary[k]
   const axes=[Object.keys(byModel).length/6,s.longestStreak/30,s.requests/(s.activeDays||1)/120,nightOwl.ratio/.4,languages.length/8].map(v=>Math.min(v,1))
+  const active=({tokens,sessions,activeDays})=>tokens>0||sessions>0||activeDays>0
+  const traces=ecosystem.filter(tool=>!active(tool)).map(({tool})=>tool)
+  let ai
+  function credit(){
+    return ai?`<div class="credit">✦ ${tr('AI 深度解读','AI commentary')} · ${esc(ai.model)}</div>`:''
+  }
   function fortune(){
+    if(ai)return ai.personaMotto
     if(!totalTokens)return tr('把第一行留给明天。','Tomorrow holds the first line.')
     if(nightOwl.ratio>.25)return tr('愿明年的灵感也肯在白天敲门。','May inspiration visit by daylight, too.')
     if(s.longestStreak>30)return tr('好多天连成了一条自己的路。','Day by day, you made a path.')
@@ -30,9 +37,9 @@ export function story(s) {
     return tr('今年的最后一行，是明年的开头。','Your last line starts a new chapter.')
   }
   function tools(){
-    return ecosystem.map(({tool,tokens,sessions,activeDays})=>{
-      const activity=sessions?tr(sessions+' 次 · '+activeDays+' 天',sessions+' chats · '+activeDays+' d'):tr(activeDays+' 天',activeDays+' d')
-      const value=tokens?fmt(tokens)+' · '+pct(tokens/totalTokens):activeDays?activity+' · '+tr('Token 未公开','no count'):tr('仅本机痕迹','trace only')
+    return ecosystem.filter(active).map(({tool,tokens,sessions,activeDays})=>{
+      const activity=[sessions&&tr(sessions+' 次',sessions+' chats'),activeDays&&tr(activeDays+' 天',activeDays+' d')].filter(Boolean).join(' · ')
+      const value=tokens?fmt(tokens)+' · '+pct(tokens/totalTokens):activity
       return [tool,value]
     })
   }
@@ -47,6 +54,7 @@ export function story(s) {
   }
   function projectPage() {
     const p=projects[selected]
+    const note=ai?.projectNotes['P'+(selected+1)]
     const group=Math.floor(selected/6)*6
     page(`${tag(4,'项目宇宙','PROJECT ORBITS')}
       <h2>${tr('你的项目宇宙','Your project universe')}</h2>
@@ -60,7 +68,7 @@ export function story(s) {
         <span>${p.commits}<em>${tr('仓库提交','repo commits')}</em></span>
         <span>${pct(p.share)}<em>${tr('用量占比','token share')}</em></span></div>
         <div class="changes">${Object.keys(p.languages)[0]||tr('无语言记录','No language data')}　 <b>+${num(p.additions)}</b>　−${num(p.deletions)}</div>
-        <div class="caption">${p.tokens?tr('你把 '+fmt(p.tokens)+' Token 留在了这里。',fmt(p.tokens)+' tokens went into this project.'):!p.commits?tr('这里留有会话记录，用量未公开。','Sessions found without token counts.'):tr('这颗星由本地 Git 足迹点亮。','Local Git history lit this star.')}</div>
+        <div class="caption">${note?esc(note):p.tokens?tr('你把 '+fmt(p.tokens)+' Token 留在了这里。',fmt(p.tokens)+' tokens went into this project.'):!p.commits?tr('这里留有会话记录，用量未公开。','Sessions found without token counts.'):tr('这颗星由本地 Git 足迹点亮。','Local Git history lit this star.')}</div>
         </div>
         <div class="switch"><button id="earlier">‹</button><span>${tr('点星球探索 · 按用量排序','Tap planets · ranked by tokens')}</span><button id="later">›</button></div>`:tr('用 --repos 指定本地 Git 目录即可点亮星球。','Add a local Git folder with --repos to light up this sky.')}`)
     ui.planets=projects.slice(group,group+6).map((p,j)=>{
@@ -83,6 +91,7 @@ export function story(s) {
     }
   }
   function content(){
+    ai=s.ai?.lang===root.lang?s.ai:null
     const noData=tr('这一年还没有可用的用量记录。','No recorded usage in this period.')
     const [value,unit]=compact(totalTokens,zh,true)
     const isNight=latest&&nightOwl.ratio>0
@@ -91,7 +100,7 @@ export function story(s) {
       case 0:
         page(`<small>✦　${tr('致屏幕前不曾停下的你','TO YOU, STILL AT THE KEYBOARD')}</small>
           <h1 class="${s.year==='all'?'all':''}">${period}</h1><h2>${tr('我的 AI 传记','My AI memoir')}</h2>
-          <p>${tr('这一年，AI 见证了你的每一次推翻与重建。','A year of tearing things down and building them back up.')}</p>
+          <p>${ai?esc(ai.introSubtitle):tr('这一年，AI 见证了你的每一次推翻与重建。','A year of tearing things down and building them back up.')}</p>
           <button class="primary" id="open">${tr('开启我的 '+period+' AI 传记','Open my '+period+' recap')}　✦</button>`)
         $('#open').onclick=()=>{if(!sound&&!muted)toggleAudio();show(1)}
         break
@@ -134,7 +143,7 @@ export function story(s) {
         page(`${tag(6,'最滚烫的那一天','PEAK DAY')}
           <h1>${peakDay?.date.slice(5).replace('-',' / ')||'—'}</h1>
           <h3>${num(peakDay?.tokens||0)} Tokens</h3>
-          <p>${peakDay?story:noData}</p>
+          <p>${!peakDay?noData:ai?esc(ai.peakStory):story}</p>
           <p>${tr('最长连续活跃 ','Longest streak ')}<b>${s.longestStreak}</b>${tr(' 天',' days')}</p>`,
           `<div class="heat"><small>${year||'—'}　 /　${tr('每一格都是一天','ONE CELL PER DAY')}</small><div class="matrix">${values.map(([day,n],j)=>`<i title="${day} · ${num(n)}" style="--a:${n ? .25+.75*Math.sqrt(n/max) : .09};--j:${Math.floor(j/7)}" class="${n===max?'hot':''}"></i>`).join('')}</div></div>`)
         break
@@ -143,22 +152,24 @@ export function story(s) {
         page(`${tag(7,'深夜独白','AFTER HOURS')}
           <h2>${tr('最晚的那一次','One last thought')}</h2>
           <h1>${latest||'—'}</h1>
-          <p>${!latest?noData:isNight?tr('窗外的城市睡了。<br>你的屏幕和思路，还醒着。','The city was asleep.<br>Your screen and your thoughts were still awake.'):tr('你把凌晨留给了睡眠。','You kept the small hours for sleep.')}</p>`,
+          <p>${!latest?noData:ai?esc(ai.nightStory):isNight?tr('窗外的城市睡了。<br>你的屏幕和思路，还醒着。','The city was asleep.<br>Your screen and your thoughts were still awake.'):tr('你把凌晨留给了睡眠。','You kept the small hours for sleep.')}</p>`,
           `<div class="clock"><strong>${pct(nightOwl.ratio)}</strong><small>00:00 – 04:59</small></div>`)
         break
       case 7: {
         const review=terms.length?tr('“'+word(terms[0][0])+'”出现了 '+terms[0][1]+' 次。'+(terms[0][0]==='修复'?'今年的你，没少替昨天的自己收拾残局。':'连提交记录都学会了你的口头禅。'),
           '“'+word(terms[0][0])+'” appeared '+terms[0][1]+' times. Even your history knows your catchphrase.'):fortune()
         page(`${tag(8,'协作雷达','COLLABORATION')}
-          <h2>${tr('你和 AI 的默契','Your rhythm with AI')}</h2>
-          <p>${review}</p><div class="cloud">${terms.map(([k,n],j)=>`<span class="glass" style="--j:${j}">${word(k)}　${n}</span>`).join('')}</div>
-          <div class="note">${tr('取自会话与提交标题中的通用工程词','Common terms in session and commit titles')}</div>`)
+          <h2>${ai?tr('AI 眼中的你','Through AI’s eyes'):tr('你和 AI 的默契','Your rhythm with AI')}</h2>
+          <p>${ai?esc(ai.collabReview):review}</p>${credit()}
+          <div class="cloud">${terms.map(([k,n],j)=>`<span class="glass" style="--j:${j}">${word(k)}　${n}</span>`).join('')}</div>
+          ${terms.length?`<div class="note">${tr('取自会话与提交标题中的通用工程词','Common terms in session and commit titles')}</div>`:''}`)
         break
       }
       case 8:
         page(`${tag(9,'年度首席搭档','PARTNER OF THE YEAR')}<h2>${tr('你的 AI 梦之队','Your AI ensemble')}</h2>
+          <div class="note">${tr('按 Token 排序 · 无用量记录时展示活跃次数或天数','By tokens · activity shown when token counts are unavailable')}</div>
           <div class="roster">${tools().map(([tool,value])=>`<div><b>${esc(tool)}</b><span>${value}</span></div>`).join('')||noData}</div>
-          <div class="note">${tr('按 Token 排序 · 托管会话不重复计入底层用量','By tokens · no count means no separate local token total')}</div>`,
+          ${traces.length?`<div class="traces glass">${tr('另检出本机痕迹','Local traces only')}　${traces.map(esc).join(' · ')}</div>`:''}`,
           `<div id="vinyl" class="glass"><small>${period}　/　NO. 01</small><div class="disc"></div>
           <h3>${esc(model||'—')}</h3><strong>${model?pct(byModel[model]/totalTokens):'—'}</strong></div>`)
         break
@@ -166,9 +177,13 @@ export function story(s) {
     }
   }
   function finale(){
+    const title=ai?.personaTitle||s.persona[root.lang]
+    const heading=s.year==='all'?tr('写给明年的你','A letter for next year'):tr('写给 '+(s.year+1)+' 年的你','A letter to you in '+(s.year+1))
     page(`${tag(10,'终章 · 年度签文','YOUR YEAR IN CODE')}
-      <h2>${s.persona[root.lang]}</h2>
-      <p>${fortune()}</p>
+      <h2>${esc(title)}</h2>
+      <p>${esc(fortune())}</p>
+      ${ai?`<div class="letter"><strong>${heading}</strong>
+        ${esc(ai.letterToNextYear)}${credit()}</div>`:''}
       <div id="options"><button id="private" ${s.anonymized?'disabled':''}></button><button id="edition"></button></div>
       ${projects.length?`<button id="feature">${tr('切换年度主打项目','Change featured project')}　↻<b>${label(featured)}</b></button>`:''}
       <div id="actions"></div>
@@ -185,7 +200,7 @@ export function story(s) {
       $('#feature b').textContent=name(featured)
       paint()
     }
-    function paint(){ drawCard($('#card'),s,root.lang,light,name(featured),fortune(),tools()) }
+    function paint(){ drawCard($('#card'),s,root.lang,light,name(featured),fortune(),tools(),title) }
     paint()
     $('#export').textContent=tr('导出高清 PNG 分享海报','Save PNG poster')+'　↓'
     $('#export').title='1200 × 1800'

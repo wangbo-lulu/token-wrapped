@@ -1,4 +1,4 @@
-# token-wrapped · 1.0
+# token-wrapped · 1.1
 
 [简体中文](README.zh-CN.md) · MIT · Node.js 18+ · No runtime dependencies
 
@@ -15,6 +15,22 @@ node bin/cli.mjs --year 2026 --anonymize --view card
 ```
 
 The demo uses four fictional projects and bypasses all local scanners. Run from this checkout on Windows, macOS or Linux. Use **Node.js 22.13+** for built-in SQLite support and a recent Git with `--since-as-filter` for repositories. Older Node versions report skipped databases. No account, server, package install or audio files are required.
+
+## Optional AI writing
+
+**100% offline by default, with zero runtime dependencies.** Only `--ai` for HTML sends a summary to a Chat Completions endpoint. The finished file always plays offline. Set your chosen key in the process environment before running a cloud example.
+
+| Provider | Run from the checkout |
+| --- | --- |
+| DeepSeek with `DEEPSEEK_API_KEY` | `node bin/cli.mjs --ai --anonymize --lang en` |
+| OpenAI with `OPENAI_API_KEY` | `node bin/cli.mjs --ai --anonymize --lang en` |
+| Ollama with a locally installed model | `node bin/cli.mjs --ai --anonymize --ai-base-url http://127.0.0.1:11434/v1 --ai-model llama3.2` |
+
+Key priority is `TOKEN_WRAPPED_API_KEY` (optional `TOKEN_WRAPPED_BASE_URL` and `TOKEN_WRAPPED_MODEL`, defaults to OpenAI), then DeepSeek (`deepseek-chat`), then OpenAI (`gpt-4o-mini`). Set only the desired provider’s key. CLI overrides take precedence. Only use a trusted HTTPS endpoint as it receives the selected key. An explicit loopback URL runs without credentials.
+
+The request includes totals, monthly activity, peak and night statistics, leading tools and models, language and engineering term counts, and up to six numbered project summaries. Project names never leave the scanner for AI writing. `--anonymize` also replaces tool and model names in the request with codes. Those tool and model names remain visible in the local report. Cloud usage may incur charges.
+
+AI writes the opening, project notes, peak, night, collaboration review, persona, motto and letter in the chosen language. Switching languages shows offline copy until you switch back. Missing credentials, timeouts and invalid replies produce a warning and an offline report. `--json` stays local.
 
 ## Watch your story
 
@@ -33,7 +49,7 @@ Open the envelope to start the original Web Audio piano loop. The vinyl button f
 
 **The default HTML and JSON contain real project folder names.** The mask hides names on screen and in the exported poster. Anyone with the original HTML can still recover the names. Use **`--anonymize`** to omit them from the file entirely. In that mode the mask stays locked. Inspect dates, model names and tool presence before sharing.
 
-Everything runs locally. The scanner projects usage, times and workspace metadata from logs without decoding prompt or reply bodies. Paths and session identifiers stay in memory. Only counts of a fixed engineering vocabulary leave the title analysis. Git supplies subjects and numeric diffs. The scanner never opens source files for analysis or contacts remotes. No analytics, remote fonts, external scripts or downloads are needed to view the report.
+Scanning runs locally. The scanner projects usage, times and workspace metadata from logs without decoding prompt or reply bodies. Paths and session identifiers stay in memory. Only counts of a fixed engineering vocabulary leave the title analysis. Git supplies subjects and numeric diffs. The scanner never opens source files for analysis or contacts remotes. No analytics, remote fonts, external scripts or downloads are needed to view the report.
 
 ## CLI
 
@@ -44,6 +60,9 @@ Everything runs locally. The scanner projects usage, times and workspace metadat
 | `--repos DIR` | Also discover repositories under a folder. Repeatable. Without it, only linked workspaces are considered. |
 | `--include-dir DIR` | Add a local usage log folder. Repeatable. |
 | `--anonymize` | Remove real project names from HTML or JSON. |
+| `--ai` | Request AI writing for HTML. |
+| `--ai-base-url URL` | Set the API base including `/v1`. |
+| `--ai-model MODEL` | Select the writing model. |
 | `--lang en` or `--lang zh` | Start in English (default) or Chinese. |
 | `--theme dark` or `--theme light` | Start in midnight (default) or ivory. |
 | `--view story` or `--view card` | Start at the letter (default) or poster. |
@@ -67,7 +86,7 @@ Use `TOKEN_WRAPPED_HOME` for a separate local profile. Native scans respect `COD
 | Cursor, Cline, Roo Code | Cursor usage CSV in `~/.cursor/usage` or an extra folder. Cline/Roo task metadata in supported editors. |
 | Other local traces | Checks common roots for GitHub Copilot, Trae, Windsurf, Kiro, Aider, Cherry Studio, DeepSeek, Doubao, ChatGPT, Claude, Continue and Zed. Reads supported session headers when available. |
 
-A dated session without usable counters shows activity and **no count**. A known directory alone shows **trace only**. Neither is added as zero-token usage. Cloud-only activity, deleted history, opaque storage and unrecognized formats cannot be reconstructed. The inventory is evidence from this machine, not a billing statement.
+A dated session without usable counters shows activity only. Tools with directory traces alone appear in a separate row. The poster shows up to ten active tools. Cloud-only activity, deleted history, opaque storage and unrecognized formats can leave gaps.
 
 - **Attribution** uses the nearest local Git repository or a recognized project marker. Missing links stay unassigned. Shares divide by all measured tokens. Quarterly and peak leaders use linked tokens, then repository commits as a tie-breaker. Project days combine AI and Git activity.
 - **Git** counts reachable local commits across refs by committer date, including collaborators. Additions and deletions come from numstat, excluding binary line counts. Languages count changed file occurrences by known suffix, including Markdown. Renames count as removal plus addition.

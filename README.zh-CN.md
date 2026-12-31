@@ -1,4 +1,4 @@
-# token-wrapped · 1.0
+# token-wrapped · 1.1
 
 [English](README.md) · MIT · Node.js 18+ · 无运行时依赖
 
@@ -14,7 +14,23 @@ node bin/cli.mjs --year 2026 --repos ./my-projects --lang zh --out ./wrapped.htm
 node bin/cli.mjs --year 2026 --lang zh --anonymize --view card
 ```
 
-在 Windows、macOS 或 Linux 上进入仓库目录运行。演示模式只用四个虚构项目，不扫描本机。建议使用 **Node.js 22.13 及以上版本**，以便读取 SQLite。旧版 Node 会提示跳过数据库。分析 Git 需要本机安装支持 `--since-as-filter` 的 Git。全程无需账号、服务端和额外音频文件。
+在 Windows、macOS 或 Linux 上进入仓库目录运行。演示模式只用四个虚构项目，不扫描本机。建议使用 **Node.js 22.13 及以上版本**，以便读取 SQLite。旧版 Node 会提示跳过数据库。分析 Git 需要本机安装支持 `--since-as-filter` 的 Git。默认模式无需账号、服务端和额外音频文件。
+
+## 可选的 AI 深度撰稿
+
+**默认 100% 离线，零运行时依赖。** 只有生成 HTML 时显式加上 `--ai`，才会向兼容 Chat Completions 的接口发送统计摘要。生成的报告始终可以离线播放。使用云端服务前，请先在进程环境中配置所选服务的密钥。
+
+| 服务 | 在仓库目录运行 |
+| --- | --- |
+| DeepSeek，配置 `DEEPSEEK_API_KEY` | `node bin/cli.mjs --ai --lang zh --anonymize` |
+| OpenAI，配置 `OPENAI_API_KEY` | `node bin/cli.mjs --ai --lang zh --anonymize` |
+| Ollama，使用本机已安装的模型 | `node bin/cli.mjs --ai --lang zh --anonymize --ai-base-url http://127.0.0.1:11434/v1 --ai-model llama3.2` |
+
+密钥按 `TOKEN_WRAPPED_API_KEY`、`DEEPSEEK_API_KEY`、`OPENAI_API_KEY` 的顺序选取，建议仅设置要用的那一个。第一项可配 `TOKEN_WRAPPED_BASE_URL` 和 `TOKEN_WRAPPED_MODEL`，缺省使用 OpenAI。DeepSeek 默认模型为 `deepseek-chat`，OpenAI 为 `gpt-4o-mini`。命令行参数优先。远程地址会收到所选密钥，请只使用可信的 HTTPS 接口。显式指定本机回环地址时免密钥，也不会转发云端密钥。
+
+发送内容包括用量、月度分布、峰值、深夜统计、主力工具和模型、语言及通用工程词频，以及最多六个项目的统计摘要。项目在请求中一律使用编号。加上 `--anonymize` 后，请求里的工具和模型也会换成代号，本地报告仍显示工具和模型名。云端调用可能产生费用。
+
+AI 按 `--lang` 撰写开场、项目简评、峰值与深夜独白、协作锐评、人格、签文和来年短笺。切换到另一种语言时显示离线文案，切回后恢复原稿。缺少密钥、超时或返回内容不合格时，终端会告警并使用离线模板。`--json` 始终只在本地运行。
 
 ## 十幕怎么玩
 
@@ -42,6 +58,9 @@ node bin/cli.mjs --year 2026 --lang zh --anonymize --view card
 
 | 参数 | 作用 |
 | --- | --- |
+| `--ai` | 为 HTML 报告开启 AI 深度撰稿 |
+| `--ai-base-url URL` | 指定接口根地址，含 `/v1` |
+| `--ai-model MODEL` | 指定撰稿模型 |
 | `--demo` | 仅使用可复现的虚构数据。 |
 | `--year YYYY` 或 `--year all` | 默认本地当年。合并多年时，日历和季度迁徙各展示最近有记录的一年。 |
 | `--repos DIR` | 在指定目录下额外查找 Git 仓库，可重复。不传时只跟随会话目录。 |
@@ -70,7 +89,7 @@ node bin/cli.mjs --year 2026 --lang zh --anonymize --view card
 | Cursor、Cline、Roo Code | Cursor 的用量 CSV 可放在 `~/.cursor/usage` 或额外日志目录。Cline 和 Roo 读取支持的编辑器任务元数据。 |
 | 其他本机痕迹 | 探测 GitHub Copilot、Trae、Windsurf、Kiro、Aider、Cherry Studio、DeepSeek、豆包、ChatGPT、Claude、Continue、Zed 等常见目录，有支持的会话头时读取活动日期。 |
 
-有会话但没有可用独立计数时，展示会话数和活跃天数，标记「Token 未公开」。只有目录时显示「仅本机痕迹」，不能据此认定当年用过。纯云端、已删除、不透明存储和未识别的格式都可能留下缺口。
+有会话但没有独立用量时，展示会话数和活跃天数。只有目录痕迹的工具单列在底部，不能据此认定当年用过。海报最多展示十个有活动记录的工具。纯云端、已删除、不透明存储和未识别的格式都可能留下缺口。
 
 ## 数字怎么算
 

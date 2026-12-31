@@ -10,14 +10,18 @@ import { inventory } from '../src/scanners/ecosystem.mjs'
 import { workspace } from '../src/scanners/workspace.mjs'
 import { demo, sampleHistory } from '../src/demo.mjs'
 import { render } from '../src/render.mjs'
+import { writeStory } from '../src/ai.mjs'
 
-const help = `token-wrapped 1.0.0
+const help = `token-wrapped 1.1.0
   --demo                Use fictional data only
   --year YYYY|all       Calendar year (default: this year)
   --lang en|zh          Language (default: en)
   --theme light|dark    Initial appearance (default: dark)
   --view story|card     Ten scenes or the poster (default: story)
   --anonymize           Remove project names from output
+  --ai                  Send aggregate statistics for optional AI writing (HTML only)
+  --ai-base-url URL     Chat Completions API base, including /v1
+  --ai-model MODEL      Override the writing model
   --repos DIR           Also find Git repositories here (repeatable)
   --include-dir DIR     Add a local log folder (repeatable)
   --out FILE            Write HTML, or JSON with --json
@@ -29,11 +33,11 @@ function options(args) {
   const o = { lang: 'en', theme: 'dark', repos: [], view: 'story', year: new Date().getFullYear(), includeDirs: [] }
   while (args.length) {
     const key = args.shift()
-    if (['--demo', '--anonymize', '--no-open', '--json', '--help'].includes(key)) {
+    if (['--demo', '--anonymize', '--no-open', '--json', '--help', '--ai'].includes(key)) {
       o[key.slice(2)] = true
       continue
     }
-    if (!['--year', '--repos', '--lang', '--theme', '--view', '--out', '--include-dir'].includes(key)) {
+    if (!['--year', '--repos', '--lang', '--theme', '--view', '--out', '--include-dir', '--ai-base-url', '--ai-model'].includes(key)) {
       throw new Error('Unknown option. Run token-wrapped --help.')
     }
     const value = args.shift()
@@ -81,14 +85,23 @@ function summary(s, lang) {
   if (!s.totalTokens) console.log('  ' + label('未找到用量，可试用 --demo。', 'No usage found. Try --demo.'))
 }
 
-function main() {
+async function main() {
   const o = options(process.argv.slice(2))
   if (o.help) return console.log(help)
+  // Keep writing credentials out of Git and browser child processes.
+  const credentials = { TOKEN_WRAPPED_BASE_URL:process.env.TOKEN_WRAPPED_BASE_URL, TOKEN_WRAPPED_MODEL:process.env.TOKEN_WRAPPED_MODEL }
+  for (const key of ['TOKEN_WRAPPED_API_KEY','DEEPSEEK_API_KEY','OPENAI_API_KEY']) {
+    credentials[key] = process.env[key]
+    delete process.env[key]
+  }
   const ledger = inventory(o.year)
   const rows = o.demo ? demo(o.year) : scan({ ...o, ledger })
   const result = stats(rows, o.year)
   result.ecosystem = ledger.summarize(rows, result.byTool)
   Object.assign(result, workspace(rows, result, { ...o, ledger, sample: o.demo && sampleHistory(o.year) }))
+  if (o.ai && !o.json) {
+    result.ai = await writeStory(result, o, credentials)
+  }
   const content = o.json ? JSON.stringify(result, null, 2) + '\n' : render(result, o)
   if (o.json) process.stdout.write(content)
   if (o.json && !o.out) return
@@ -103,7 +116,7 @@ function main() {
 }
 
 try {
-  main()
+  await main()
 } catch (error) {
   console.error('token-wrapped: ' + (error.code ? 'Local scan or output failed (' + error.code + ').' : error.message))
   process.exitCode = 1

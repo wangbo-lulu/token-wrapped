@@ -6,7 +6,7 @@ export function compact(n, zh, hero = false) {
   return [amount.toFixed(places), unit]
 }
 
-export function drawCard(canvas,s,lang,light,name,quote,tools) {
+export function drawCard(canvas,s,lang,light,name,quote,tools,title) {
   const g=canvas.getContext('2d'), zh=lang==='zh'
   const tr=(a,b)=>zh?a:b
   const ink=light?'#191e40':'#fff6e7', soft=light?'#4b5276':'#c6c9e0', accent=light?'#934720':'#ffd394'
@@ -47,7 +47,7 @@ export function drawCard(canvas,s,lang,light,name,quote,tools) {
   g.strokeStyle=accent+'99';g.strokeRect(38,38,1124,1724)
   text('✦  TOKEN WRAPPED     /     '+(s.year==='all'?'ALL TIME':s.year),80,125,34,accent,600)
   line(162)
-  text(s.persona[lang],78,316,88,ink,700,625)
+  text(title,78,316,88,ink,700,625)
   text(quote,82,402,30,ink,500,640)
   text(tr('我的年度主打项目','MY PROJECT OF THE YEAR'),84,535,28,soft,600)
   text(name,78,621,62,accent,700)
@@ -62,13 +62,13 @@ export function drawCard(canvas,s,lang,light,name,quote,tools) {
   })
   line(1135)
   text(tr('我的 AI 梦之队','MY AI ENSEMBLE')+'   /   '+tools.length,80,1203,34,accent,600)
-  const cols=tools.length>14?3:2,rows=Math.ceil(tools.length/cols)
-  const gap=Math.min(60,380/rows),width=1040/cols
-  tools.forEach(([tool,value],i)=>{
-    const x=80+(i%cols)*width,y=1270+Math.floor(i/cols)*gap
-    text(tool,x,y,Math.min(gap*.62,29),ink,600,width*.43)
-    text(value,x+width*.46,y,Math.min(gap*.55,25),soft,500,width*.5)
+  const featured=tools.slice(0,10)
+  featured.forEach(([tool,value],i)=>{
+    const x=80+(i%2)*536,y=1286+Math.floor(i/2)*70
+    text(tool,x,y,31,ink,600,225)
+    text(value,x+238,y,27,soft,500,258)
   })
+  if(tools.length>featured.length)text('＋ '+(tools.length-featured.length)+tr(' 位搭档',' more'),80,1635,26,soft)
   line(1660)
   text(tr('留给下一年的自己。','A LETTER TO NEXT YEAR.'),80,1720,31,accent)
   text('✦   01  /  01',931,1720,28,soft)

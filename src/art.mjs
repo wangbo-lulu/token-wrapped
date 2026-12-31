@@ -247,8 +247,19 @@ export function stage(canvas) {
         g.fillStyle=ink;g.fillText(label,X,Y,r*.65)
       })
       const shape=axes.map((v,j)=>point(j,v*ease))
-      polygon(shape,'#4ee0bf42',light?'#007765':'#8cffe2')
-      shape.forEach(([X,Y])=>flare(X,Y,9+sin(t*2)*3,ink))
+      const ice=light?'#245cac':'#94d4ff', amber=light?'#b46c10':'#ffda99'
+      const wash=colors=>gradient(g.createLinearGradient(-r*.4,-r*.4,r*.38,r*.46),colors)
+      polygon(shape,wash([ice+'68',ice+'28',amber+'62']))
+      g.strokeStyle=wash([ice,light?'#527cc0':'#e4ecff',amber])
+      g.lineWidth=2.4
+      g.shadowColor=ice;g.shadowBlur=light?4:14;g.stroke()
+      g.shadowBlur=0
+      shape.forEach(([X,Y],j)=>{
+        const color=j===1||j===2?amber:ice
+        glow(X,Y,16,color+'80')
+        disk(X,Y,3.5,color)
+        flare(X,Y,10+sin(t*2)*3,light?color:ink)
+      })
     } else if(i===8) {
       glow(0,0,r*1.35,'#ed84ff49')
       for(let j=1;j<26;j++)ellipse(0,0,r*(.52+j*.025),r*(.42+j*.025),t*.24+j*.045,ink+'2f')
