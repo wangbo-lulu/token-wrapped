@@ -15,10 +15,10 @@
 **2. Or run one command yourself**
 
 ```sh
-npx github:wangbo-lulu/token-wrapped
+npx token-recap
 ```
 
-You need Node.js, Git and a connection for the initial GitHub download. The current year's report opens automatically, in Chinese on Chinese systems and English elsewhere. After publication on npm, you can also run `npx token-wrapped`.
+You only need Node.js (22.13+ recommended for built-in SQLite). The current year's report opens automatically, in Chinese on Chinese systems and English elsewhere. You can also run directly from GitHub via `npx github:wangbo-lulu/token-wrapped`.
 
 **3. For a personal interpretation, click ✨ AI at the top right**
 
@@ -40,7 +40,7 @@ The demo uses four fictional projects and bypasses all local scanners. Run from 
 
 **Offline by default, with zero runtime dependencies.** Opening the report, opening the dialog and switching providers make no network requests. Only clicking Generate or using `--ai` sends anonymized statistics to your chosen Chat Completions endpoint. The browser connects directly and clears the key when the dialog closes. It never writes the key to HTML, PNG, browser storage or the URL.
 
-If the endpoint blocks browser requests (CORS), or you want the writing saved in the HTML, run `npx github:wangbo-lulu/token-wrapped --ai`. With no configured key, the terminal asks you to choose a provider and paste your key with echo off. Press Enter at the key prompt to skip. Custom endpoints also need a base URL and model. Non-interactive runs never wait for input. You can still use environment variables.
+If the endpoint blocks browser requests (CORS), or you want the writing saved in the HTML, run `npx token-recap --ai`. With no configured key, the terminal asks you to choose a provider and paste your key with echo off. Press Enter at the key prompt to skip. Custom endpoints also need a base URL and model. Non-interactive runs never wait for input. You can still use environment variables.
 
 | Provider | Run from the checkout |
 | --- | --- |

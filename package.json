@@ -1,14 +1,38 @@
 {
-  "name": "token-wrapped",
+  "name": "token-recap",
   "version": "2.1.0",
   "description": "Your year in AI coding in ten offline scenes and one shareable poster.",
   "type": "module",
-  "bin": { "token-wrapped": "bin/cli.mjs" },
-  "files": ["bin", "src", "README.zh-CN.md"],
+  "bin": {
+    "token-recap": "bin/cli.mjs",
+    "token-wrapped": "bin/cli.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.zh-CN.md"
+  ],
+  "keywords": [
+    "ai-coding",
+    "wrapped",
+    "token-usage",
+    "codex",
+    "claude-code",
+    "deepseek",
+    "cli",
+    "local-first"
+  ],
   "license": "MIT",
   "author": "wangbo-lulu",
-  "repository": "github:wangbo-lulu/token-wrapped",
-  "engines": { "node": ">=18" },
-  "scripts": { "test": "node --test" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wangbo-lulu/token-wrapped.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
   "dependencies": {}
 }

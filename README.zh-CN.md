@@ -13,10 +13,10 @@
 **2. 或者，自己在终端运行一行命令**
 
 ```sh
-npx github:wangbo-lulu/token-wrapped
+npx token-recap
 ```
 
-安装 Node.js 和 Git 后即可运行。首次从 GitHub 下载需要联网。报告默认统计本地当年并自动打开，中文系统直接显示中文。发布到 npm 后也可用 `npx token-wrapped`。
+安装 Node.js（建议 22.13+ 以读取 SQLite）后即可一行运行，无需安装 Git。报告默认统计本地当年并自动打开，中文系统直接显示中文。也可直接从 GitHub 运行 `npx github:wangbo-lulu/token-wrapped`。
 
 **3. 想加一段专属解读，点报告右上角的「✨ AI 解读」**
 
@@ -38,7 +38,7 @@ node bin/cli.mjs --year 2026 --lang zh --anonymize --view card
 
 **默认离线，零运行时依赖。** 打开 HTML、打开弹窗和切换预设都不发网络请求。只有点生成或在终端加 `--ai`，才会向所选 Chat Completions 接口发送脱敏摘要。浏览器直接连接该接口，Key 只在内存中使用，关闭弹窗即清除，不写入 HTML、PNG、浏览器存储或网址。
 
-如果接口不允许浏览器跨域访问（CORS），或希望将文案保存在 HTML 里，运行 `npx github:wangbo-lulu/token-wrapped --ai`。未配置 Key 时，终端会引导你选接口并隐藏输入，直接回车跳过。自定义中转站需提供地址和模型。管道或自动化运行不会等待输入。也可提前配置环境变量。
+如果接口不允许浏览器跨域访问（CORS），或希望将文案保存在 HTML 里，运行 `npx token-recap --ai`。未配置 Key 时，终端会引导你选接口并隐藏输入，直接回车跳过。自定义中转站需提供地址和模型。管道或自动化运行不会等待输入。也可提前配置环境变量。
 
 | 服务 | 在仓库目录运行 |
 | --- | --- |
