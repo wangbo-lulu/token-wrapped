@@ -1,19 +1,30 @@
-const openAI = 'https://api.openai.com/v1'
-const deepSeek = 'https://api.deepseek.com/v1'
+export const presets = [
+  { base:'https://api.deepseek.com/v1', model:'deepseek-chat' },
+  { base:'https://api.openai.com/v1', model:'gpt-4o-mini' },
+  { base:'https://open.bigmodel.cn/api/paas/v4', model:'glm-4-flash' },
+  { base:'http://127.0.0.1:11434/v1', model:'qwen2.5:7b' },
+  { base:'', model:'' }
+]
 
-function provider(options, env) {
-  const custom = env.TOKEN_WRAPPED_API_KEY
-  const deep = !custom && env.DEEPSEEK_API_KEY
-  const base = options['ai-base-url'] || (custom && env.TOKEN_WRAPPED_BASE_URL) || (deep ? deepSeek : openAI)
+export function endpoint(base) {
   const url = new URL(base)
   const local = ['localhost','127.0.0.1','[::1]'].includes(url.hostname)
   if (url.username || url.password || url.search || url.hash ||
       !(url.protocol === 'https:' || local && url.protocol === 'http:')) throw new Error()
   url.pathname = url.pathname.replace(/\/+$/, '') + '/chat/completions'
+  return { url, local }
+}
+
+function provider(options, env) {
+  const custom = env.TOKEN_WRAPPED_API_KEY
+  const deep = !custom && env.DEEPSEEK_API_KEY
+  const preset = presets[deep ? 0 : 1]
+  const base = options['ai-base-url'] || (custom && env.TOKEN_WRAPPED_BASE_URL) || preset.base
+  const { url, local } = endpoint(base)
   // A local Ollama invocation must never inherit a cloud credential.
   const key = local && options['ai-base-url'] ? undefined : custom || deep || env.OPENAI_API_KEY
   const model = options['ai-model'] || (custom && env.TOKEN_WRAPPED_MODEL) ||
-    (local ? 'llama3.2' : deep ? 'deepseek-chat' : 'gpt-4o-mini')
+    (local ? presets[3].model : preset.model)
   return { url, key, model, local }
 }
 
@@ -86,6 +97,18 @@ function validate(raw, projects) {
   return copy
 }
 
+function storyRequest(stats, lang, model) {
+  const summary = digest(stats)
+  const body = JSON.stringify({ model, response_format: { type: 'json_object' },
+    messages: [{ role: 'system', content: instructions(lang,stats.year) },
+      { role: 'user', content: JSON.stringify(summary) }] })
+  return { body, projects:summary.projects }
+}
+
+// The offline document embeds the same allowlist, prompt and parser as the CLI.
+export const browserWriter = `const presets=${JSON.stringify(presets).replaceAll('/','\\/')}, limits=${JSON.stringify(limits)}
+${[endpoint,digest,instructions,storyRequest,validate].join('\n')}`
+
 export async function writeStory(stats, options, env = process.env, request = fetch) {
   const { lang } = options
   const warn = (zh,en) => {
@@ -96,10 +119,7 @@ export async function writeStory(stats, options, env = process.env, request = fe
   try {
     const { url, key, model, local } = provider(options, env)
     if (!key && !local) return warn('缺少 API 密钥','missing API key')
-    const summary = digest(stats)
-    const body = JSON.stringify({ model, response_format: { type: 'json_object' },
-      messages: [{ role: 'system', content: instructions(lang,stats.year) },
-        { role: 'user', content: JSON.stringify(summary) }] })
+    const { body, projects } = storyRequest(stats, lang, model)
     const secrets = [env.TOKEN_WRAPPED_API_KEY,env.DEEPSEEK_API_KEY,env.OPENAI_API_KEY].filter(Boolean)
     const sensitive = text => secrets.some(secret => text.includes(secret))
     if (sensitive(body) || sensitive(url.href)) return warn('配置含敏感信息','sensitive configuration')
@@ -110,7 +130,7 @@ export async function writeStory(stats, options, env = process.env, request = fe
     if (!response.ok) return warn('接口错误 '+response.status,'HTTP '+response.status)
     failure = ['返回的 JSON 或文案格式无效','invalid JSON or story fields']
     const result = await response.json()
-    const copy = validate(result.choices[0].message.content, summary.projects)
+    const copy = validate(result.choices[0].message.content, projects)
     if (sensitive(JSON.stringify(copy))) return warn('返回内容含敏感信息','sensitive response')
     return { lang, model, ...copy }
   } catch (error) {

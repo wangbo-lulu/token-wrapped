@@ -1,6 +1,6 @@
 {
   "name": "token-wrapped",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Your year in AI coding in ten offline scenes and one shareable poster.",
   "type": "module",
   "bin": { "token-wrapped": "bin/cli.mjs" },

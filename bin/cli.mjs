@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline/promises'
+import { Writable } from 'node:stream'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -10,16 +12,16 @@ import { inventory } from '../src/scanners/ecosystem.mjs'
 import { workspace } from '../src/scanners/workspace.mjs'
 import { demo, sampleHistory } from '../src/demo.mjs'
 import { render } from '../src/render.mjs'
-import { writeStory } from '../src/ai.mjs'
+import { presets, endpoint, writeStory } from '../src/ai.mjs'
 
-const help = `token-wrapped 2.0.0
+const help = `token-wrapped 2.1.0
   --demo                Use fictional data only
   --year YYYY|all       Calendar year (default: this year)
-  --lang en|zh          Language (default: en)
+  --lang en|zh          Language (auto: Chinese for zh locales, otherwise English)
   --theme light|dark    Initial appearance (default: dark)
   --view story|card     Ten scenes or the poster (default: story)
   --anonymize           Remove project names from output
-  --ai                  Send rank-only identifiers and aggregates for optional AI writing (HTML only)
+  --ai                  Optional AI writing from aggregates (HTML only, interactive without a key)
   --ai-base-url URL     Chat Completions API base, including /v1
   --ai-model MODEL      Override the writing model
   --repos DIR           Also find Git repositories here (repeatable)
@@ -30,7 +32,7 @@ const help = `token-wrapped 2.0.0
   --help                Show these options`
 
 function options(args) {
-  const o = { lang: 'en', theme: 'dark', repos: [], view: 'story', year: new Date().getFullYear(), includeDirs: [] }
+  const o = { theme: 'dark', repos: [], view: 'story', year: new Date().getFullYear(), includeDirs: [] }
   while (args.length) {
     const key = args.shift()
     if (['--demo', '--anonymize', '--no-open', '--json', '--help', '--ai'].includes(key)) {
@@ -50,6 +52,7 @@ function options(args) {
     if (!/^[1-9]\d{3}$/.test(o.year)) throw new Error('Use --year YYYY or --year all.')
     o.year = Number(o.year)
   }
+  o.lang ??= /^zh/i.test(process.env.LC_ALL || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale) ? 'zh' : 'en'
   if (!['zh', 'en'].includes(o.lang)) throw new Error('Use --lang zh or --lang en.')
   if (!['light', 'dark'].includes(o.theme)) throw new Error('Use --theme light or --theme dark.')
   if (!['story', 'card'].includes(o.view)) throw new Error('Use --view story or --view card.')
@@ -85,13 +88,51 @@ function summary(s, lang) {
   if (!s.totalTokens) console.log('  ' + label('未找到用量，可试用 --demo。', 'No usage found. Try --demo.'))
 }
 
+async function guide(o, credentials) {
+  const tr = (zh,en) => o.lang === 'zh' ? zh : en
+  let hidden = false
+  const output = new Writable({
+    write(chunk, encoding, done) {
+      if (!hidden) process.stderr.write(chunk)
+      done()
+    }
+  })
+  const rl = createInterface({ input:process.stdin, output, terminal:true, historySize:0 })
+  try {
+    let base = o['ai-base-url'], model = o['ai-model']
+    if (!base) {
+      const choice = (await rl.question(tr(
+        '1/2  选择接口：1) DeepSeek（默认）  2) OpenAI  3) 智谱 GLM  4) 本地 Ollama  5) 自定义中转站\n> ',
+        '1/2  Choose a provider: 1) DeepSeek (default)  2) OpenAI  3) GLM  4) Local Ollama  5) Custom\n> '
+      ))).trim() || '1'
+      if (!/^[1-5]$/.test(choice)) throw new Error(tr('请选择 1 到 5。','Choose 1 through 5.'))
+      const preset = presets[Number(choice)-1]
+      base = preset.base || (await rl.question('Base URL > ')).trim()
+      model ||= preset.model || (await rl.question('Model > ')).trim()
+      if (!model) throw new Error(tr('请填入模型名称。','Enter a model name.'))
+      o['ai-base-url'] = base
+      o['ai-model'] = model
+    }
+    let target
+    try { target = endpoint(base) }
+    catch { throw new Error(tr('请使用可信的 HTTPS 地址，本机接口也可用 HTTP。','Use a trusted HTTPS URL, or HTTP on localhost.')) }
+    if (target.local) return
+    process.stderr.write(tr('2/2  粘贴 API Key，仅本次使用，输入隐藏，回车跳过','2/2  Paste API key, hidden for this run only. Enter to skip')+' ('+target.url.host+') > ')
+    hidden = true
+    credentials.TOKEN_WRAPPED_API_KEY = (await rl.question('')).trim()
+    process.stderr.write('\n')
+  } finally {
+    rl.close()
+  }
+}
+
 async function main() {
   const o = options(process.argv.slice(2))
   if (o.help) return console.log(help)
   // Keep writing credentials out of Git and browser child processes.
   const credentials = { TOKEN_WRAPPED_BASE_URL:process.env.TOKEN_WRAPPED_BASE_URL, TOKEN_WRAPPED_MODEL:process.env.TOKEN_WRAPPED_MODEL }
   for (const key of ['TOKEN_WRAPPED_API_KEY','DEEPSEEK_API_KEY','OPENAI_API_KEY']) {
-    credentials[key] = process.env[key]
+    if (o.ai && !o.json) credentials[key] = process.env[key]
     delete process.env[key]
   }
   const ledger = inventory(o.year)
@@ -100,7 +141,13 @@ async function main() {
   result.ecosystem = ledger.summarize(rows, result.byTool)
   Object.assign(result, workspace(rows, result, { ...o, ledger, sample: o.demo && sampleHistory(o.year) }))
   if (o.ai && !o.json) {
+    if (!credentials.TOKEN_WRAPPED_API_KEY && !credentials.DEEPSEEK_API_KEY && !credentials.OPENAI_API_KEY) {
+      o['ai-base-url'] ||= credentials.TOKEN_WRAPPED_BASE_URL
+      o['ai-model'] ||= credentials.TOKEN_WRAPPED_MODEL
+      if (process.stdin.isTTY) await guide(o, credentials)
+    }
     result.ai = await writeStory(result, o, credentials)
+    delete credentials.TOKEN_WRAPPED_API_KEY
   }
   const content = o.json ? JSON.stringify(result, null, 2) + '\n' : render(result, o)
   if (o.json) process.stdout.write(content)

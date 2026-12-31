@@ -1,8 +1,26 @@
-# token-wrapped · 2.0
+# token-wrapped · 2.1
 
 [English](README.md) · MIT · Node.js 18+ · 无运行时依赖
 
 **把这一年和 AI 一起做过的事，收进十幕离线传记。** 打开信封，点亮真实项目，看看什么时候最忙、哪些语言用得最多。最后挑一个自己喜欢的项目，印到年度海报上。
+
+## 快速上手
+
+**1. 复制这句话给能操作本机的 AI 助手**
+
+> 帮我运行 https://github.com/wangbo-lulu/token-wrapped 生成我的 2026 AI 编程年度报告并打开
+
+**2. 或者，自己在终端运行一行命令**
+
+```sh
+npx github:wangbo-lulu/token-wrapped
+```
+
+安装 Node.js 和 Git 后即可运行。首次从 GitHub 下载需要联网。报告默认统计本地当年并自动打开，中文系统直接显示中文。发布到 npm 后也可用 `npx token-wrapped`。
+
+**3. 想加一段专属解读，点报告右上角的「✨ AI 解读」**
+
+选 DeepSeek、OpenAI、智谱 GLM 或可信的自定义中转站，粘贴自己的 Key，点「立即生成 AI 灵魂文案」。本地 Ollama 免 Key，默认用 `qwen2.5:7b`。网页生成的文案只在本页生效，可直接导出新海报。刷新后恢复原报告。
 
 ![虚构数据演示的珍珠白协作雷达](docs/preview-radar.png)
 
@@ -18,13 +36,15 @@ node bin/cli.mjs --year 2026 --lang zh --anonymize --view card
 
 ## 可选的 AI 深度撰稿
 
-**默认 100% 离线，零运行时依赖。** 只有生成 HTML 时显式加上 `--ai`，才会向兼容 Chat Completions 的接口发送统计摘要。生成的报告始终可以离线播放。使用云端服务前，请先在进程环境中配置所选服务的密钥。
+**默认离线，零运行时依赖。** 打开 HTML、打开弹窗和切换预设都不发网络请求。只有点生成或在终端加 `--ai`，才会向所选 Chat Completions 接口发送脱敏摘要。浏览器直接连接该接口，Key 只在内存中使用，关闭弹窗即清除，不写入 HTML、PNG、浏览器存储或网址。
+
+如果接口不允许浏览器跨域访问（CORS），或希望将文案保存在 HTML 里，运行 `npx github:wangbo-lulu/token-wrapped --ai`。未配置 Key 时，终端会引导你选接口并隐藏输入，直接回车跳过。自定义中转站需提供地址和模型。管道或自动化运行不会等待输入。也可提前配置环境变量。
 
 | 服务 | 在仓库目录运行 |
 | --- | --- |
 | DeepSeek，配置 `DEEPSEEK_API_KEY` | `node bin/cli.mjs --ai --lang zh` |
 | OpenAI，配置 `OPENAI_API_KEY` | `node bin/cli.mjs --ai --lang zh --anonymize` |
-| Ollama，使用本机已安装的模型 | `node bin/cli.mjs --ai --lang zh --anonymize --ai-base-url http://127.0.0.1:11434/v1 --ai-model llama3.2` |
+| Ollama，使用本机已安装的模型 | `node bin/cli.mjs --ai --lang zh --anonymize --ai-base-url http://127.0.0.1:11434/v1 --ai-model qwen2.5:7b` |
 
 密钥按 `TOKEN_WRAPPED_API_KEY`、`DEEPSEEK_API_KEY`、`OPENAI_API_KEY` 的顺序选取，建议仅设置要用的那一个。第一项可配 `TOKEN_WRAPPED_BASE_URL` 和 `TOKEN_WRAPPED_MODEL`，缺省使用 OpenAI。DeepSeek 默认模型为 `deepseek-chat`，OpenAI 为 `gpt-4o-mini`。命令行参数优先。远程地址会收到所选密钥，请只使用可信的 HTTPS 接口。显式指定本机回环地址时免密钥，也不会转发云端密钥。
 
@@ -69,7 +89,7 @@ AI 按 `--lang` 撰写开场、项目简评、峰值与深夜独白、协作锐�
 | `--repos DIR` | 在指定目录下额外查找 Git 仓库，可重复。不传时只跟随会话目录。 |
 | `--include-dir DIR` | 添加本地日志目录，可重复。 |
 | `--anonymize` | 从 HTML、JSON 中移除真实项目名。 |
-| `--lang en` 或 `--lang zh` | 初始英文或中文，默认英文。 |
+| `--lang en` 或 `--lang zh` | 强制英文或中文。默认依次读取 `LC_ALL`、`LANG` 和系统区域设置，以 `zh` 开头时用中文，否则用英文。 |
 | `--theme dark` 或 `--theme light` | 默认分幕剧场或浅色典藏。 |
 | `--view story` 或 `--view card` | 默认从信封开始，也可直达海报。 |
 | `--out FILE` | 指定输出文件，已有同名文件会被覆盖。默认保存在临时目录。 |
@@ -109,4 +129,4 @@ Codex 按响应 ID 跨文件去重。匹配的 `token_count` 镜像和未变化�
 - **当日主力**按工具当天 Token 总量选取。峰值的 10% 和 50% 为活跃与炽热分界。最晚时刻并列取较晚日期。雷达留出内圈供阅读，数字仍按原分数显示。
 - **参考估值**按[固定费率表](src/stats.mjs)对新输入、输出、缓存读取和写入分别计价，未知模型及未拆分总量不计价。实际订阅费用和长上下文价格会有差别。可查阅 [OpenAI](https://developers.openai.com/api/docs/pricing/)、[Anthropic](https://platform.claude.com/docs/en/about-claude/pricing)、[Google](https://ai.google.dev/gemini-api/docs/pricing) 和 [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing) 的定价页。
 
-运行 `node --test` 验证扫描、项目归因、脱敏、命令行及报告输出。提交问题时请用虚构样例。
+运行 `node --test` 验证扫描、项目归因、脱敏、命令行及报告输出。浏览器测试使用本机模拟接口和已安装的 Chrome、Chromium 或 Edge，非标准安装路径可用 `CHROME_PATH` 指定。提交问题时请用虚构样例。

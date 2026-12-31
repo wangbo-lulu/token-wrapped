@@ -1,8 +1,28 @@
-# token-wrapped · 2.0
+# token-wrapped · 2.1
 
 [简体中文](README.zh-CN.md) · MIT · Node.js 18+ · No runtime dependencies
 
 **Your year in AI coding, in ten scenes.** Open a letter, follow the trail of your first recorded request, explore a solar system of local projects, and pick the project you want to remember. The HTML, three synthesized scores and poster work offline.
+
+## Quick start
+
+**1. Paste this into an AI assistant that can run commands on your computer**
+
+> Run https://github.com/wangbo-lulu/token-wrapped to generate my 2026 AI coding report and open it.
+
+> 帮我运行 https://github.com/wangbo-lulu/token-wrapped 生成我的 2026 AI 编程年度报告并打开
+
+**2. Or run one command yourself**
+
+```sh
+npx github:wangbo-lulu/token-wrapped
+```
+
+You need Node.js, Git and a connection for the initial GitHub download. The current year's report opens automatically, in Chinese on Chinese systems and English elsewhere. After publication on npm, you can also run `npx token-wrapped`.
+
+**3. For a personal interpretation, click ✨ AI at the top right**
+
+Choose DeepSeek, OpenAI, GLM or a trusted custom endpoint. Paste your own key and click **Generate my AI story**. Local Ollama uses `qwen2.5:7b` without a key. Export the updated poster before refreshing the page, which restores the original report.
 
 ![Collaboration radar from the fictional demo](docs/preview-radar.png)
 
@@ -18,13 +38,15 @@ The demo uses four fictional projects and bypasses all local scanners. Run from 
 
 ## Optional AI writing
 
-**100% offline by default, with zero runtime dependencies.** Only `--ai` for HTML sends a summary to a Chat Completions endpoint. The finished file always plays offline. Set your chosen key in the process environment before running a cloud example.
+**Offline by default, with zero runtime dependencies.** Opening the report, opening the dialog and switching providers make no network requests. Only clicking Generate or using `--ai` sends anonymized statistics to your chosen Chat Completions endpoint. The browser connects directly and clears the key when the dialog closes. It never writes the key to HTML, PNG, browser storage or the URL.
+
+If the endpoint blocks browser requests (CORS), or you want the writing saved in the HTML, run `npx github:wangbo-lulu/token-wrapped --ai`. With no configured key, the terminal asks you to choose a provider and paste your key with echo off. Press Enter at the key prompt to skip. Custom endpoints also need a base URL and model. Non-interactive runs never wait for input. You can still use environment variables.
 
 | Provider | Run from the checkout |
 | --- | --- |
 | DeepSeek with `DEEPSEEK_API_KEY` | `node bin/cli.mjs --ai --lang en` |
 | OpenAI with `OPENAI_API_KEY` | `node bin/cli.mjs --ai --anonymize --lang en` |
-| Ollama with a locally installed model | `node bin/cli.mjs --ai --anonymize --ai-base-url http://127.0.0.1:11434/v1 --ai-model llama3.2` |
+| Ollama with a locally installed model | `node bin/cli.mjs --ai --anonymize --ai-base-url http://127.0.0.1:11434/v1 --ai-model qwen2.5:7b` |
 
 Key priority is `TOKEN_WRAPPED_API_KEY` (optional `TOKEN_WRAPPED_BASE_URL` and `TOKEN_WRAPPED_MODEL`, defaults to OpenAI), then DeepSeek (`deepseek-chat`), then OpenAI (`gpt-4o-mini`). Set only the desired provider’s key. CLI overrides take precedence. Only use a trusted HTTPS endpoint as it receives the selected key. An explicit loopback URL runs without credentials.
 
@@ -65,7 +87,7 @@ Scanning runs locally. The scanner projects usage, times and workspace metadata 
 | `--ai` | Request AI writing for HTML. |
 | `--ai-base-url URL` | Set the API base including `/v1`. |
 | `--ai-model MODEL` | Select the writing model. |
-| `--lang en` or `--lang zh` | Start in English (default) or Chinese. |
+| `--lang en` or `--lang zh` | Override automatic detection. The first available locale from `LC_ALL`, `LANG` or the system selects Chinese for `zh` and English otherwise. |
 | `--theme dark` or `--theme light` | Use scene-specific palettes (default) or ivory. |
 | `--view story` or `--view card` | Start at the letter (default) or poster. |
 | `--out FILE` | Save to this file, replacing existing contents. The default HTML goes to a temporary folder. |
@@ -101,4 +123,4 @@ A dated session without usable counters shows activity only. Tools with director
 - **Timing** uses positive usage records and local dates. The earliest tied peak wins. Night share counts records from midnight through 04:59. The five radar scales cap at six models, 30 consecutive days, 120 records per active day, 40% night activity and eight languages. They describe usage patterns.
 - **Pricing** uses the fixed [rate table](src/stats.mjs) for fresh input, output, cache reads and writes. Unknown rates and unclassified totals remain unpriced. Actual subscriptions and long-context rates can differ. Reference pages include [OpenAI](https://developers.openai.com/api/docs/pricing/), [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), [Google](https://ai.google.dev/gemini-api/docs/pricing) and [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing).
 
-Run `node --test` for local scanner, Git attribution, privacy, CLI and report tests. Use fictional examples in bug reports.
+Run `node --test` for local scanner, Git attribution, privacy, CLI and report tests. The browser test uses a local mock and an installed Chrome, Chromium or Edge. Set `CHROME_PATH` if the executable is in a nonstandard location. Use fictional examples in bug reports.

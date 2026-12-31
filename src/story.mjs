@@ -358,6 +358,7 @@ export function story(s) {
     control('#theme',light?'☾':'☼',tr('主题 · 剧场 / 浅色典藏','Theme · theater / ivory'),light)
     control('#lang',zh?'EN':'中',tr('English','中文'))
     control('#jump','▧',tr('直达海报','Poster'))
+    control('#ai',tr('✨ AI 解读','✨ AI'),tr('✨ AI 解读','✨ AI'))
     control('#motion',tr('动效：'+(motion?'开':'关'),'FX '+(motion?'on':'off')),tr('动效','Motion'),motion)
     control('#sound',null,tr(sound?'音乐开 · 静音':'音乐关 · 播放',sound?'Mute':'Play music'),sound)
     const song=tr(['深夜钢琴','星际氛围','轻快 8-bit'],['Piano','Space','8-bit'])[track]
@@ -437,6 +438,15 @@ export function story(s) {
   }
 
   function bind(){
+    $('#ai').onclick=()=>{
+      autoplay=false
+      clearTimeout(timer)
+      hud()
+      openWriter(s,tr,copy=>{
+        s.ai=copy
+        show(index,false)
+      })
+    }
     $('#mask').onclick=()=>{if(!s.anonymized){masked=!masked;show(index,false)}}
     $('#theme').onclick=()=>{light=!light;show(index,false)}
     $('#sound').onclick=()=>play(!sound)
@@ -449,13 +459,13 @@ export function story(s) {
     $('#next').onclick=()=>move(1)
     steps.forEach((el,i)=>el.onclick=()=>show(i))
     addEventListener('keydown',e=>{
-      if(e.isComposing||e.repeat)return
+      if(e.isComposing||e.repeat||$('#writer'))return
       if(['ArrowRight','ArrowDown'].includes(e.key))move(1)
       if(['ArrowLeft','ArrowUp'].includes(e.key))move(-1)
       if(e.key===' '&&e.target.tagName!=='BUTTON'&&index&&index<9){e.preventDefault();$('#play').click()}
     })
     addEventListener('click',e=>{
-      if(index===9&&motion&&!e.target.closest('button,header,footer,#card')){
+      if(index===9&&motion&&!e.target.closest('button,header,footer,#card,#writer')){
         draw.burst(e.clientX,e.clientY,performance.now()/1000)
         startArt(false)
       }
@@ -468,13 +478,13 @@ export function story(s) {
     let touch,lastWheel=0
     addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true})
     addEventListener('touchend',e=>{
-      if(!touch||e.target.closest('button'))return
+      if(!touch||e.target.closest('button,#writer'))return
       const dx=touch.clientX-e.changedTouches[0].clientX,dy=touch.clientY-e.changedTouches[0].clientY
       if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>52)move(Math.sign(dx))
       else if(Math.abs(dy)>62&&pane.scrollHeight<=pane.clientHeight+1)move(Math.sign(dy))
     })
     addEventListener('wheel',e=>{
-      if(pane.scrollHeight>pane.clientHeight+1)return
+      if($('#writer')||pane.scrollHeight>pane.clientHeight+1)return
       const now=performance.now(), pause=now-lastWheel
       lastWheel=now
       if(Math.abs(e.deltaY)>22&&pause>175)move(Math.sign(e.deltaY))
