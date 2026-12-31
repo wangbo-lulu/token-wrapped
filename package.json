@@ -1,0 +1,14 @@
+{
+  "name": "token-wrapped",
+  "version": "0.1.0",
+  "description": "A private, offline year in AI coding, in one shareable card.",
+  "type": "module",
+  "bin": { "token-wrapped": "bin/cli.mjs" },
+  "files": ["bin", "src", "README.zh-CN.md"],
+  "license": "MIT",
+  "author": "wangbo-lulu",
+  "repository": "github:wangbo-lulu/token-wrapped",
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" },
+  "dependencies": {}
+}
