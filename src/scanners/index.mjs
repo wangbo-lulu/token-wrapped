@@ -24,6 +24,7 @@ function* roots(home, ledger, map) {
   const codex = native && process.env.CODEX_HOME || join(home, '.codex')
   yield join(codex, 'sessions')
   yield join(codex, 'archived_sessions')
+  yield join(codex, 'provider-switcher/backups')
   yield [join(native && process.env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'projects'), 'Claude Code']
   yield join(home, '.gemini/tmp')
   for (const name of ['antigravity', 'antigravity-cli', 'antigravity-insiders']) {
@@ -49,7 +50,7 @@ function* files(path) {
   }
 }
 
-export function scan({ home = process.env.TOKEN_WRAPPED_HOME || homedir(), includeDirs = [], ledger = inventory('all') } = {}) {
+export async function scan({ home = process.env.TOKEN_WRAPPED_HOME || homedir(), includeDirs = [], ledger = inventory('all') } = {}) {
   const map = new Map(), seen = new Set()
   for (const folder of includeDirs) {
     if (!statSync(folder).isDirectory()) throw new Error('Expected a directory for --include-dir.')
@@ -70,8 +71,8 @@ export function scan({ home = process.env.TOKEN_WRAPPED_HOME || homedir(), inclu
       const name = basename(file)
       if (seen.has(file)) continue
       seen.add(file)
-      if (tool === 'GitHub Copilot' && root.endsWith('chatSessions') && /\.jsonl?$/.test(name)) copilot(file, ledger)
-      else if (name.endsWith('.jsonl')) jsonLines(file, map, titles, tool, ledger)
+      if (tool === 'GitHub Copilot' && root.endsWith('chatSessions') && /\.jsonl?(?:\.zst)?$/.test(name)) await copilot(file, ledger)
+      else if (/\.jsonl(?:\.zst)?$/.test(name)) await jsonLines(file, map, titles, tool, ledger)
       else if (name === 'ui_messages.json') {
         const roo = /(?:^|[\\/])(?:rooveterinaryinc\.roo-cline|\.?roo(?:[ -]code)?)[\\/]/i.test(file)
         extension(file, roo ? 'Roo Code' : 'Cline', map)

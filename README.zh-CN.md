@@ -1,10 +1,10 @@
-# token-wrapped · 1.1
+# token-wrapped · 1.2
 
 [English](README.md) · MIT · Node.js 18+ · 无运行时依赖
 
 **把这一年和 AI 一起做过的事，收进十幕离线传记。** 打开信封，点亮真实项目，看看什么时候最忙、哪些语言用得最多。最后挑一个自己喜欢的项目，印到年度海报上。
 
-![虚构数据演示的开场信封](docs/preview-story.png)
+![虚构数据演示的冰蓝协作雷达](docs/preview-story.png)
 
 ## 先看效果
 
@@ -28,7 +28,7 @@ node bin/cli.mjs --year 2026 --lang zh --anonymize --view card
 
 密钥按 `TOKEN_WRAPPED_API_KEY`、`DEEPSEEK_API_KEY`、`OPENAI_API_KEY` 的顺序选取，建议仅设置要用的那一个。第一项可配 `TOKEN_WRAPPED_BASE_URL` 和 `TOKEN_WRAPPED_MODEL`，缺省使用 OpenAI。DeepSeek 默认模型为 `deepseek-chat`，OpenAI 为 `gpt-4o-mini`。命令行参数优先。远程地址会收到所选密钥，请只使用可信的 HTTPS 接口。显式指定本机回环地址时免密钥，也不会转发云端密钥。
 
-发送内容包括用量、月度分布、峰值、深夜统计、主力工具和模型、语言及通用工程词频，以及最多六个项目的统计摘要。项目在请求中一律使用编号。加上 `--anonymize` 后，请求里的工具和模型也会换成代号，本地报告仍显示工具和模型名。云端调用可能产生费用。
+发送内容包括用量、月度分布、峰值、深夜统计、主力工具和模型、语言及通用工程词频，以及最多六个项目的统计摘要。项目在请求中一律使用编号，附带主语言和最多四个固定词表内的工程词。活跃天数按日历统计，提示词禁止据此推断对话轮数、长短和工作时长。加上 `--anonymize` 后，请求里的工具和模型也会换成代号，本地报告仍显示工具和模型名。云端调用可能产生费用。
 
 AI 按 `--lang` 撰写开场、项目简评、峰值与深夜独白、协作锐评、人格、签文和来年短笺。切换到另一种语言时显示离线文案，切回后恢复原稿。缺少密钥、超时或返回内容不合格时，终端会告警并使用离线模板。`--json` 始终只在本地运行。
 
@@ -46,7 +46,7 @@ AI 按 `--lang` 撰写开场、项目简评、峰值与深夜独白、协作锐�
 | 09 | 按用量选出的首席模型、本机检测到的工具及其记录情况 |
 | 10 | 年度人格、签文和可切换主打项目的海报。可下载 1200 × 1800 PNG 或重播 |
 
-![虚构项目的交互星图](docs/preview-projects.png)
+![虚构数据演示的年度梦之队](docs/preview-projects.png)
 
 ## 分享前先看这段
 
@@ -79,15 +79,21 @@ AI 按 `--lang` 撰写开场、项目简评、峰值与深夜独白、协作锐�
 
 | 来源 | 统计依据 |
 | --- | --- |
-| Codex CLI | 当前与归档 JSONL，含 Orca 托管及后台任务。按响应标识、累计增量和镜像事件去重。 |
+| Codex CLI | 会话、归档及 provider-switcher 备份，含 Orca 托管及后台任务。 |
 | Claude Code、Gemini CLI | 助手流式用量或 Gemini JSON、JSONL 计数，区分缓存和思考用量。 |
 | Antigravity | 桌面端、CLI、Insiders 和 Orca 托管的 SQLite 步骤元数据。相同步骤只算一次。 |
 | Orca | 已完成轮次的日期和会话，底层模型用量保留在原生工具。 |
 | WorkBuddy、CodeBuddy | 逐条消息和函数调用用量，输入已包含缓存命中。上下文占用快照不累加。 |
-| Qoder、QoderCLI | 本地项目日志和可用的桌面版 SQLite 轮次总量。没有输入输出明细的部分单列为 `unclassifiedTokens`。 |
+| Qoder、QoderCLI | 桌面版 SQLite 按会话和轮次去重。Qoder 会话没有正数轮次总量时，才补入项目日志中的助手用量与明确记录的 `compactUsage` 压缩用量。没有输入输出明细的部分单列为 `unclassifiedTokens`。 |
 | OpenCode | 本地消息或 SQLite 步骤，有完成步骤时优先使用步骤。 |
 | Cursor、Cline、Roo Code | Cursor 的用量 CSV 可放在 `~/.cursor/usage` 或额外日志目录。Cline 和 Roo 读取支持的编辑器任务元数据。 |
 | 其他本机痕迹 | 探测 GitHub Copilot、Trae、Windsurf、Kiro、Aider、Cherry Studio、DeepSeek、豆包、ChatGPT、Claude、Continue、Zed 等常见目录，有支持的会话头时读取活动日期。 |
+
+### 压缩归档和统计口径
+
+所有 JSONL 入口（含 `--include-dir`）都支持 `.jsonl` 与 `.jsonl.zst`，逐文件流式读取、逐行提取所需字段。优先使用 [Node 内置 Zstd](https://nodejs.org/api/zlib.html#zlibcreatezstddecompressoptions)（22.15+ 或 24+，以实际接口为准），再依次探测 `zstd -dc`、Python 的 `compression.zstd` 或 `zstandard`。没有外部工具也能运行。随附的纯 JS 解码器改编自 [MIT 授权的 fzstd](https://github.com/101arrowz/fzstd)，支持窗口不超过 128 MiB 的普通无字典帧，跳过可选校验和。遇到解码错误会终止扫描并提示。
+
+Codex 按响应 ID 跨文件去重。匹配的 `token_count` 镜像和未变化的累计计数不重复累加。旧日志优先取 `last_token_usage`，缺失时才用累计值差分，计数重置后重新起算。旧记录按时间戳和分项用量识别副本。新输入扣除缓存读写，输出已经包含推理用量。缺少逐次日期的线程累计数、仅表示上下文占用的快照不计入。
 
 有会话但没有独立用量时，展示会话数和活跃天数。只有目录痕迹的工具单列在底部，不能据此认定当年用过。海报最多展示十个有活动记录的工具。纯云端、已删除、不透明存储和未识别的格式都可能留下缺口。
 

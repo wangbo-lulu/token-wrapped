@@ -104,14 +104,17 @@ export function workspace(rows, summary, { repos = [], anonymize = false, sample
   const { year, peakDay, totalTokens } = summary
   const projects = new Map(), paths = new Map(), roots = new Set(), titles = new Set()
   const keywords = {}, spectrum = {}
-  function words(title) {
+  function words(title, project) {
     if (title) for (const [key,re] of Object.entries(vocabulary)) {
-      if (re.test(title)) keywords[key] = (keywords[key] || 0) + 1
+      if (re.test(title)) {
+        keywords[key] = (keywords[key] || 0) + 1
+        if (project) project.keywords[key] = (project.keywords[key] || 0) + 1
+      }
     }
   }
   function activity(root, day) {
     if (!projects.has(root)) projects.set(root, { name: basename(root), days: new Map(), sessions: new Set(),
-      tokens: 0, commits: 0, additions: 0, deletions: 0, languages: {} })
+      tokens: 0, commits: 0, additions: 0, deletions: 0, languages: {}, keywords: {} })
     const p = projects.get(root)
     if (!p.days.has(day)) p.days.set(day, { tokens: 0, commits: 0 })
     return p
@@ -136,12 +139,11 @@ export function workspace(rows, summary, { repos = [], anonymize = false, sample
     const date = new Date(timestamp)
     if (year !== 'all' && date.getFullYear() !== year) return
     const { cwd, session, title } = meta
-    if (title && !titles.has(session)) { words(title); titles.add(session) }
-    if (typeof cwd !== 'string') return
-    if (!paths.has(cwd)) paths.set(cwd, sample ? cwd : locate(cwd))
-    const root = paths.get(cwd)
-    if (!root) return
-    const day = dayOf(date), p = activity(root, day)
+    if (typeof cwd === 'string' && !paths.has(cwd)) paths.set(cwd, sample ? cwd : locate(cwd))
+    const root = paths.get(cwd), day = dayOf(date)
+    const p = root && activity(root, day)
+    if (title && !titles.has(session)) { words(title,p); titles.add(session) }
+    if (!p) return
     p.tokens += amount
     p.days.get(day).tokens += amount
     if (session) p.sessions.add(session)
@@ -151,7 +153,7 @@ export function workspace(rows, summary, { repos = [], anonymize = false, sample
   if (ledger) for (const {timestamp,meta} of ledger.contexts.values()) attribute(timestamp,meta,0)
   function commit(root, day, title, changes) {
     const p = activity(root, day)
-    words(title)
+    words(title,p)
     p.commits++
     p.days.get(day).commits++
     for (const [add, del, lang] of changes) {
@@ -184,7 +186,7 @@ export function workspace(rows, summary, { repos = [], anonymize = false, sample
     for (const [q,v] of Object.entries(periods)) if (leads(v, quarters[q])) quarters[q] = v
     const langs = rank(languages)
     return { ...p, ...(!anonymize && { name }), alias: alias(project, Object.keys(langs)[0]),
-      sessions: sessions.size, activeDays: days.size, share: totalTokens ? p.tokens/totalTokens : 0, languages: langs }
+      sessions: sessions.size, activeDays: days.size, share: totalTokens ? p.tokens/totalTokens : 0, languages: langs, keywords: rank(p.keywords) }
   })
   return { projects: list, quarterly: Object.fromEntries(Object.entries(quarters).sort()), peakProject: peak,
     languages: rank(spectrum), keywords: rank(keywords), anonymized: anonymize }

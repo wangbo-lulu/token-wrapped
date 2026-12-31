@@ -2,10 +2,12 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { collect, origins } from './logs.mjs'
+import { archive } from './archive.mjs'
 import { lines, project } from './project.mjs'
 
 export function inventory(year) {
   const tools = new Map(), contexts = new Map()
+  const qoderBilled = new Set()
   function detect(tool) {
     if (!tools.has(tool)) tools.set(tool, { sessions: new Set(), days: new Set() })
     return tools.get(tool)
@@ -28,7 +30,7 @@ export function inventory(year) {
       tool, sessions: sessions.size, activeDays: days.size, tokens: byTool[tool] ?? null
     })).sort((a,b) => b.tokens - a.tokens || b.activeDays - a.activeDays)
   }
-  return { detect, activity, summarize, contexts }
+  return { detect, activity, summarize, contexts, qoderBilled }
 }
 
 const traces = {
@@ -100,8 +102,11 @@ export function* extras(home, config, ledger, map) {
           const session = createHash('sha256').update(r.session).digest('hex')
           ledger.activity('Qoder',session,r.stamp,{session,cwd:r.cwd})
           // A turn total has no trustworthy input/output breakdown or price.
-          if (r.total && r.turn) collect(map,'Qoder',r.session+':'+r.turn,'Unknown',r.stamp,0,0,0,0,
-            { session, cwd:r.cwd },r.total)
+          if (r.total > 0 && r.turn != null) {
+            ledger.qoderBilled.add(session)
+            collect(map,'Qoder',session+':'+r.turn,'Unknown',r.stamp,0,0,0,0,
+              { session, cwd:r.cwd },r.total)
+          }
         }
       }
     } finally { db.close() }
@@ -111,11 +116,18 @@ export function* extras(home, config, ledger, map) {
 // VS Code chat journals store the creation and last-message dates in the header.
 export function copilot(file, ledger) {
   const schema = { creationDate:true, lastMessageDate:true }
-  for (const line of lines(file)) {
+  let found = false
+  function parse(line) {
+    if (found) return
     const header = project(line,{...schema,v:schema})
-    if (!header) continue
+    if (!header) return
     const data = header.v || header
     for (const stamp of [data.creationDate,data.lastMessageDate]) ledger.activity('GitHub Copilot',basename(file),stamp)
-    break
+    found = true
+  }
+  if (file.endsWith('.zst')) return archive(file, parse)
+  for (const line of lines(file)) {
+    parse(line)
+    if (found) break
   }
 }

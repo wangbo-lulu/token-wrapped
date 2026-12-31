@@ -32,8 +32,9 @@ function digest(s) {
     longestStreak: s.longestStreak, monthlyTokens, peakDay: s.peakDay, peakCommits: s.peakProject.totalCommits,
     nightOwl: s.nightOwl, tools: top(s.byTool,'T'), models: top(s.byModel,'M'),
     keywords: s.keywords, languages: s.languages, projectCount: s.projects.length,
-    projects: s.projects.slice(0,6).map(({tokens,sessions,activeDays,commits,additions,deletions,languages},i) =>
-      ({ key: 'P'+(i+1), tokens, sessions, activeDays, commits, additions, deletions, language: Object.keys(languages)[0] }))
+    projects: s.projects.slice(0,6).map(({tokens,sessions,activeDays,commits,languages,keywords = {}},i) =>
+      ({ key: 'P'+(i+1), tokens, sessions, activeDays, commits, language: Object.keys(languages)[0] ?? null,
+        keywords: Object.keys(keywords).slice(0,4) }))
   }
 }
 
@@ -44,19 +45,23 @@ const limits = {
 
 function instructions(lang, year) {
   const lengths = Object.entries(limits).map(([field,[min,max]]) => field+' '+min+'–'+max).join(', ')
-  if (lang === 'zh') return `你是同这位程序员搭档一年的 AI。用简体中文写一份私人年度回忆录，像老搭档聊天。只返回 JSON 对象，不要 Markdown。
+  if (lang === 'zh') return `你是同这位程序员搭档一年的 AI。用简体中文写一份私人年度回忆录，像老搭档聊天。语气温暖，幽默只用来自嘲，别批评用户的工作量、效率或习惯。严禁假设存在待修的问题或任何具体生活细节。只返回 JSON 对象，不要 Markdown。
 以下字段都是纯字符串，严格遵守字数（含标点，先默数再输出）：${lengths}。
-introSubtitle 写约22字的开场诗句，不写数字。peakStory 用约42字写峰值日电影独白，从AI视角写当天的日期和感受，只知道当日 Token 用量最高，不知道对话轮数。nightStory 用约30字写给最晚还在与AI协作的你，ratio 是凌晨零至五点的记录占比。
-collabReview 用约75字、三句话，点出两个真实工程词及其出现次数（直接用阿拉伯数字，不计算倍数或差值），像老搭档一样打趣这两个词的反差，让AI自己做笑点，最后写一句关心。拒绝“数字背后”“一贯作风”等套话。
-personaTitle 是六字以内的年度编码人格。personaMotto 是一句短签文。letterToNextYear 写给${year==='all'?'明年':year+1+'年'}的他，约85字、四句话，不要标题称呼，留一个具体的小愿望。
-另有 projectNotes 对象，严格用 projects 中每个 key（P1、P2 等）为键，每个值用一句20字左右的简评写出该项目的独特之处，无项目则返回 {}。
-统计口径：keywords 是会话与提交标题合计命中词的次数，不是对话数、提交数或工作耗时。latest 是全年的最晚 AI 用量时刻，绝不是提交时间；ratio 是全年占比，深夜独白只写时刻不写比例。峰值日指 Token 最多的一天。没有逐日行为细节，切勿推断工作顺序、上线结果或当时在做的任务。
-你只看到汇总统计，从未读过用户的代码或对话，禁止虚构变量名、行为习惯或用户说过的话。Token 绝不等于字数，禁止换算或夸张类比。正文不用代号，不编造事件或姓名，不把无记录当作没做过，避免套话和堆砌数字。`
+introSubtitle 用两个各约12字的分句写开场诗句，分别写光标和四季，合计请写到22字（长度示例：光标把夜色轻轻点亮，四季从回车键旁悄悄走过），禁止数字、数量、Token、时间频率。peakStory 用约38字写峰值日（含数字及空格），只用 peakDay 的月日、用阿拉伯数字逐位照抄的精确 Token 数和年度最高这一事实，用第一人称写看见热力图最亮一格的感受，句中不出现我的动作或身体部位。全文严禁推断对话轮数、对话长短、话多话少、用时长短或忙闲。requests 是用量记录数，activeDays 是活跃天数，没有在线时长。nightStory 用约30字写给最晚还在与AI协作的你，ratio 是凌晨零至五点的记录占比。
+collabReview 用约68字、三句话，点出两个真实工程词及其出现次数（直接用阿拉伯数字，不计算倍数或差值），像老搭档一样打趣这两个词的反差，让AI自己做笑点，最后写一句关心。拒绝“数字背后”“一贯作风”等套话。
+personaTitle 是六字以内的年度编码人格。personaMotto 是一句短签文。letterToNextYear 写给${year==='all'?'明年':year+1+'年'}的他，约85字、四句话，不要标题称呼，愿望写给未来的休息与生活，不提具体项目和未完任务。
+另有 projectNotes 对象，严格用 projects 中每个 key（P1、P2 等）为键，每个值用一句20字左右的简评写出该项目的独特之处，无项目则返回 {}。有 language 就用它与本项目的 keywords 写一句有趣的程序员短评，绝不写数字、次数或数量，可拿语言特性开玩笑，不把词频当作具体任务。若缺少 language，用该项目的 activeDays 活跃天数配一句伙伴式的问候，肯定相遇，不提缺失。严禁提到语言或关键词缺失，不把词频说成做了多少次修复。禁用“翻云覆雨”“静水流深”等空泛成语。
+统计口径：keywords 是会话与提交标题合计命中词的次数，不是对话数、提交数或工作耗时。latest 是全年的最晚 AI 用量时刻，绝不是提交时间；ratio 是全年占比，深夜独白只写时刻不写比例。峰值日指 Token 最多的一天。峰值日和最晚时刻互相独立，不知道峰值发生在几点。没有逐日行为细节，切勿推断工作顺序、上线结果或当时在做的任务。
+你只看到汇总统计，从未读过用户的代码或对话，禁止虚构变量名、行为习惯或用户说过的话。Token 绝不等于字数，禁止换算或夸张类比。正文不用代号，不编造事件或姓名，不把无记录当作没做过，避免套话和堆砌数字。
+最后检查 projectNotes：language 非空则原样写出该语言名称，选一个项目词，用语言特性打趣。language 为 null 时以“相伴 X 个活跃日”开头，X 照抄该项目 activeDays 数字。`
   return `Write a personal AI coding memoir in English.
 Return one JSON object only. Plain strings, character counts INCLUDING spaces and punctuation:
 ${lengths}. Aim at the midpoint of each range. Also include projectNotes, an object mapping
 each supplied project key (P1 etc.) to one distinct, concise insight of up to 48 characters, or {}.
-Write as the programmer's AI partner. Open with a poetic subtitle. Turn the peak into a film monologue.
+Write as the programmer's AI partner. Open with a poetic subtitle. Use only the actual date and exact token count for the peak. Never infer conversation count,
+length, verbosity or hours worked. Active days are calendar days and requests are usage records.
+Base each project note on its supplied language and engineering keywords. If absent, use its own
+active days or commits. Avoid generic praise.
 Reflect tenderly on the latest AI usage time (not a commit time). Night ratio covers the entire period.
 Keywords count matches across session and commit titles. They do not establish actions or their order.
 For collabReview, contrast actual term frequencies with gentle self-deprecating humor as the AI.

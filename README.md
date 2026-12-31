@@ -1,10 +1,10 @@
-# token-wrapped · 1.1
+# token-wrapped · 1.2
 
 [简体中文](README.zh-CN.md) · MIT · Node.js 18+ · No runtime dependencies
 
 **Your year in AI coding, in ten scenes.** Open a letter, follow the trail of your first recorded request, explore a solar system of local projects, and pick the project you want to remember. The HTML, piano score and poster work offline.
 
-![A holographic letter opening a fictional year](docs/preview-story.png)
+![Collaboration radar from the fictional demo](docs/preview-story.png)
 
 ## Start here
 
@@ -28,7 +28,7 @@ The demo uses four fictional projects and bypasses all local scanners. Run from 
 
 Key priority is `TOKEN_WRAPPED_API_KEY` (optional `TOKEN_WRAPPED_BASE_URL` and `TOKEN_WRAPPED_MODEL`, defaults to OpenAI), then DeepSeek (`deepseek-chat`), then OpenAI (`gpt-4o-mini`). Set only the desired provider’s key. CLI overrides take precedence. Only use a trusted HTTPS endpoint as it receives the selected key. An explicit loopback URL runs without credentials.
 
-The request includes totals, monthly activity, peak and night statistics, leading tools and models, language and engineering term counts, and up to six numbered project summaries. Project names never leave the scanner for AI writing. `--anonymize` also replaces tool and model names in the request with codes. Those tool and model names remain visible in the local report. Cloud usage may incur charges.
+The request includes totals, monthly activity, peak and night statistics, leading tools and models, language and engineering term counts, and up to six numbered project summaries with a leading language and up to four terms from a fixed vocabulary. Active days measure calendar dates. The writer is told to avoid inferring conversation length, turns or hours worked. Project names never leave the scanner for AI writing. `--anonymize` also replaces tool and model names in the request with codes. Those tool and model names remain visible in the local report. Cloud usage may incur charges.
 
 AI writes the opening, project notes, peak, night, collaboration review, persona, motto and letter in the chosen language. Switching languages shows offline copy until you switch back. Missing credentials, timeouts and invalid replies produce a warning and an offline report. `--json` stays local.
 
@@ -43,7 +43,7 @@ Open the envelope to start the original Web Audio piano loop. The vinyl button f
 5. Explore a collaboration radar and common engineering terms. Meet your leading model and the tools detected locally.
 6. Pick a featured project, toggle masking, save the **1200 × 1800 PNG** or replay.
 
-![Interactive project orbits, fictional demo only](docs/preview-projects.png)
+![Tool ranking from the fictional demo](docs/preview-projects.png)
 
 ## Privacy and sharing
 
@@ -76,15 +76,21 @@ Use `TOKEN_WRAPPED_HOME` for a separate local profile. Native scans respect `COD
 
 | Source | Evidence |
 | --- | --- |
-| Codex CLI | Session and archive JSONL, including Orca runtime and background usage. Response IDs, snapshot deltas and event mirrors prevent duplicate counting. |
+| Codex CLI | Session, archive and provider-switcher backup logs, including Orca runtime and background usage. |
 | Claude Code, Gemini CLI | Streamed assistant usage or Gemini JSON/JSONL counters, including cache hits and thinking. |
 | Antigravity | Step metadata in desktop, CLI, Insiders and Orca conversation SQLite files. Replayed steps count once. |
 | Orca | Completed-turn dates and sessions. Provider totals stay with their native tools. |
 | WorkBuddy, CodeBuddy | Per-message and function-call usage. Cached reads are part of input. Session context snapshots are excluded. |
-| Qoder, QoderCLI | Local project logs and Qoder desktop SQLite turn totals where present. A turn total without a breakdown goes into `unclassifiedTokens`. |
+| Qoder, QoderCLI | Desktop SQLite totals count once per session and turn. For Qoder sessions with no positive desktop totals, project logs can supply assistant usage and explicit `compactUsage` counters. Totals without a breakdown go into `unclassifiedTokens`. |
 | OpenCode | Stored messages or SQLite completed steps, preferring steps to message totals. |
 | Cursor, Cline, Roo Code | Cursor usage CSV in `~/.cursor/usage` or an extra folder. Cline/Roo task metadata in supported editors. |
 | Other local traces | Checks common roots for GitHub Copilot, Trae, Windsurf, Kiro, Aider, Cherry Studio, DeepSeek, Doubao, ChatGPT, Claude, Continue and Zed. Reads supported session headers when available. |
+
+### Compressed logs and accounting
+
+All JSONL roots, including `--include-dir`, accept `.jsonl` and `.jsonl.zst`. The scanner streams one file at a time and projects selected fields from each line. It prefers [Node’s built-in Zstd decoder](https://nodejs.org/api/zlib.html#zlibcreatezstddecompressoptions) when available (22.15+ or 24+), then `zstd -dc`, then Python with `compression.zstd` or `zstandard`. No installation is required. A bundled [MIT-licensed fzstd](https://github.com/101arrowz/fzstd) adaptation handles ordinary dictionary-free frames with windows up to 128 MiB. The JS fallback skips optional checksums. Decoder errors stop the scan.
+
+Codex response IDs are deduplicated across files. A matching `token_count` mirror and unchanged cumulative counters add nothing. Older logs use `last_token_usage` where available, otherwise the change in cumulative counters, starting over after a reset. Legacy copies match by timestamp and counters. Fresh input excludes cached reads and writes. Output already includes reasoning. Thread totals without dated calls and context-only snapshots are excluded.
 
 A dated session without usable counters shows activity only. Tools with directory traces alone appear in a separate row. The poster shows up to ten active tools. Cloud-only activity, deleted history, opaque storage and unrecognized formats can leave gaps.
 

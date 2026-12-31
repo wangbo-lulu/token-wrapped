@@ -12,7 +12,7 @@ import { stats } from '../src/stats.mjs'
 const summary = {
   ...stats([],2026), peakProject:{ totalCommits:3 }, keywords:{修复:4}, languages:{Rust:7},
   byTool:{Cursor:20}, byModel:{'private-model':20}, anonymized:true,
-  projects:[{ name:'private-project', languages:{Rust:7}, tokens:20, sessions:2, commits:3, title:'private-title' }]
+  projects:[{ name:'private-project', keywords:{重构:3,实测:2}, languages:{Rust:7}, tokens:20, sessions:2, commits:3, title:'private-title' }]
 }
 const story = {
   introSubtitle:'屏幕那一端，藏着你替明天省下的时间。',
@@ -41,7 +41,13 @@ test('only aggregate ranks go out and only selected prose comes back into HTML',
   assert.ok(!call.init.body.includes(secret))
   const payload=JSON.parse(call.init.body)
   assert.equal(payload.model,'writer')
-  assert.equal(JSON.parse(payload.messages[1].content).projects[0].key,'P1')
+  const [project] = JSON.parse(payload.messages[1].content).projects
+  assert.equal(project.key,'P1')
+  assert.equal(project.language,'Rust')
+  assert.deepEqual(project.keywords,['重构','实测'])
+  assert.match(payload.messages[0].content,/严禁推断对话轮数/)
+  for (const key of [env.TOKEN_WRAPPED_API_KEY,env.DEEPSEEK_API_KEY,env.OPENAI_API_KEY])
+    assert.ok(!call.init.body.includes(key) && !JSON.stringify(ai).includes(key))
   assert.deepEqual(ai,{...story,lang:'zh',model:'writer'})
   const html=render({...summary,projects:[],ai})
   assert.ok(!html.includes(secret))

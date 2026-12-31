@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { archive } from './archive.mjs'
 import { lines, project } from './project.mjs'
 
 const tokenFields = {
@@ -17,7 +18,7 @@ const message = {
   role: true, modelID: true, time: { created: true, completed: true }
 }
 const record = {
-  ...message, requestId: 'id', message: { id: 'id', model: true, usage: tokenFields },
+  ...message, uuid: 'id', compactUsage: tokenFields, requestId: 'id', message: { id: 'id', model: true, usage: tokenFields },
   payload: {
     ...context, id: 'id', type: true, model: true, response_id: 'id', usage: tokenFields,
     info: { total_token_usage: tokenFields, last_token_usage: tokenFields }
@@ -52,8 +53,8 @@ export function collect(map, tool, id, model, time, input = 0, output = 0, read 
 export const origins = new WeakMap()
 
 function codexCounts(u) {
-  return [u.input_tokens ?? 0, u.output_tokens ?? 0, u.cached_input_tokens ?? 0,
-    u.cache_write_input_tokens ?? 0]
+  return [u.input_tokens ?? 0, u.output_tokens ?? 0, u.cached_input_tokens ?? u.cache_read_input_tokens ?? 0,
+    u.cache_write_input_tokens ?? u.cache_creation_input_tokens ?? 0]
 }
 
 function codex(row, state, map) {
@@ -75,7 +76,7 @@ function codex(row, state, map) {
       const next = codexCounts(total)
       const mark = total.total_tokens ?? next[0] + next[1]
       if (mark === state.mark) return // rate-limit refresh
-      counts = last ? codexCounts(last) : mark > state.mark
+      counts = last ? codexCounts(last) : state.previous && mark > state.mark
         ? next.map((n, i) => n - state.previous[i]) : next
       state.mark = mark
       state.previous = next
@@ -86,7 +87,10 @@ function codex(row, state, map) {
   } else return
   // Input contains cache hits/writes. Output already includes reasoning.
   const [input, output, read, write] = counts
-  collect(map, 'Codex CLI', p.response_id, p.model ?? state.model, row.timestamp,
+  // Backups may omit the turn context. Use the original event time and
+  // counters for legacy copies even when the inferred model differs.
+  const id = p.response_id ?? [new Date(row.timestamp).getTime(), ...counts].join(',')
+  collect(map, 'Codex CLI', id, p.model ?? state.model, row.timestamp,
     input - read - write, output, read, write, state.meta)
 }
 
@@ -111,14 +115,23 @@ function metadata(r, prior, titles) {
     title: r.customTitle || r.title || titles?.get(session) || prior.title }
 }
 
+const stampPrefix = Buffer.from('{"timestamp":"')
+const responseType = Buffer.from('","type":"response_item"')
+
 export function jsonLines(file, map, titles, source, ledger) {
   const state = { meta: { session: file } }
-  for (const line of lines(file)) {
+  function parse(line) {
+    // Codex response bodies can dwarf the usage records. Match only the
+    // canonical top-level prefix so nested message content cannot hide usage.
+    if (line.subarray(0,stampPrefix.length).equals(stampPrefix)) {
+      const end = line.indexOf(34,stampPrefix.length)
+      if (end > 0 && line.subarray(end,end+responseType.length).equals(responseType)) return
+    }
     if (!line.includes('"usage"') && !line.includes('"token_count"') &&
         !line.includes('"turn_context"') && !line.includes('"session_meta"') &&
-        !line.includes('"tokens"') && !line.includes('"customTitle"') && !line.includes('"cwd"') && !line.includes('"title"') && !line.includes('"timestamp"')) continue
+        !line.includes('"tokens"') && !line.includes('"customTitle"') && !line.includes('"cwd"') && !line.includes('"title"') && !line.includes('"timestamp"')) return
     const row = project(line, record)
-    if (!row) continue
+    if (!row) return
     if (row.type === 'session_meta' && row.payload?.id) state.meta.session = row.payload.id
     const meta = metadata(row.payload || row, state.meta, titles)
     if (row.customTitle) state.meta.title = row.customTitle
@@ -126,7 +139,15 @@ export function jsonLines(file, map, titles, source, ledger) {
     const tool = source || (row.payload ? 'Codex CLI' : row.type === 'assistant' && row.message ? 'Claude Code' : null)
     if (tool && ['user','assistant','message','function_call','token_usage_record'].includes(row.type))
       ledger.activity(tool, meta.session, row.timestamp, meta)
-    if (['WorkBuddy','CodeBuddy'].includes(source) && row.message?.usage) {
+    // Desktop totals and project logs lack a common per-request key.
+    // Only use the JSONL fallback for sessions without any billed turns.
+    if (source === 'Qoder' && ledger.qoderBilled.has(meta.session)) return
+    if (source === 'Qoder' && row.compactUsage) {
+      const u = row.compactUsage, read = u.cache_read_input_tokens ?? 0
+      const write = u.cache_creation_input_tokens ?? 0
+      collect(map,source,row.uuid,row.model,row.timestamp,u.input_tokens - read - write,
+        u.output_tokens,read,write,meta)
+    } else if (['WorkBuddy','CodeBuddy'].includes(source) && row.message?.usage) {
       const u = row.message.usage, cached = u.cache_read_input_tokens || 0
       // Both clients include hits in input. Their function calls carry usage too.
       collect(map,source,row.id || row.message.id,row.model || row.message.model,row.timestamp,
@@ -140,6 +161,8 @@ export function jsonLines(file, map, titles, source, ledger) {
         u.input_tokens, u.output_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens, meta)
     } else chat(row, map, meta)
   }
+  if (file.endsWith('.zst')) return archive(file, parse)
+  for (const line of lines(file)) parse(line)
 }
 
 export function chatFile(file, map) {

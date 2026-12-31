@@ -20,7 +20,7 @@ function log(home,folder,rows) {
   mkdirSync(join(home,folder),{recursive:true})
   writeFileSync(join(home,folder,'sample.jsonl'),rows.map(row=>JSON.stringify(row)).join('\n'))
 }
-test('joins nested cwd, repository history, keyword whitelist and date boundaries without leaking names',t=>{
+test('joins nested cwd, repository history, keyword whitelist and date boundaries without leaking names',async t =>{
   const home=sandbox(t), root=join(home,'fictional-river')
   mkdirSync(join(root,'lib'),{recursive:true})
   function git(date,...args){
@@ -41,7 +41,7 @@ test('joins nested cwd, repository history, keyword whitelist and date boundarie
     {type:'session_meta',payload:{cwd:join(root,'lib'),id:'local',title:'优化 confidential'}},
     ...[1,2].map(n=>({type:'token_usage_record',timestamp:day,payload:{response_id:'r'+n,usage:{input_tokens:11,output_tokens:4}}}))
   ])
-  const rows=scan({home}), s=stats(rows,2026), w=workspace(rows,s,{repos:[home,root]})
+  const rows=await scan({home}), s=stats(rows,2026), w=workspace(rows,s,{repos:[home,root]})
   assert.equal(w.projects.length,1)
   const [p]=w.projects
   assert.equal(p.name,'fictional-river')
@@ -49,6 +49,7 @@ test('joins nested cwd, repository history, keyword whitelist and date boundarie
   assert.deepEqual(p.languages,{TypeScript:1})
   assert.equal(w.quarterly['2026-Q2'].project,0)
   assert.deepEqual(w.peakProject,{project:0,commits:2,totalCommits:2,tokens:30})
+  assert.deepEqual(p.keywords,{优化:1,修复:1,实测:1})
   assert.deepEqual(w.keywords,{优化:1,修复:1,实测:1})
   assert.ok(!JSON.stringify(w).includes('confidential'))
   assert.ok(!JSON.stringify(rows).includes(home))
@@ -56,7 +57,7 @@ test('joins nested cwd, repository history, keyword whitelist and date boundarie
   assert.equal(safe.projects[0].alias.zh,'全栈工作台 α')
   assert.doesNotMatch(render({...s,...safe}),/fictional-river|confidential/)
 })
-test('Buddy function calls, cache-inclusive input, duplicates and activity-only sessions',t=>{
+test('Buddy function calls, cache-inclusive input, duplicates and activity-only sessions',async t =>{
   const home=sandbox(t),ledger=inventory(2026)
   const row={type:'function_call',timestamp:day,id:'req',sessionId:'s',message:{usage:{
     total_tokens:25,input_tokens:21,output_tokens:4,cache_read_input_tokens:17}}}
@@ -66,7 +67,7 @@ test('Buddy function calls, cache-inclusive input, duplicates and activity-only 
   log(home,'.codex/sessions',[{type:'token_usage_record',timestamp:day,payload:{response_id:'mirror',usage:{input_tokens:13}}}])
   const dir=join(home,process.platform==='win32'?'AppData/Roaming':process.platform==='darwin'?'Library/Application Support':'.config')
   log(dir,'orca/codex-runtime-home/home/sessions',[{type:'token_usage_record',timestamp:day,payload:{response_id:'mirror',usage:{input_tokens:13}}}])
-  const rows=scan({home,ledger}),s=stats(rows,2026)
+  const rows=await scan({home,ledger}),s=stats(rows,2026)
   assert.equal(s.totalTokens,63)
   assert.equal(s.cacheReadTokens,34)
   assert.equal(rows.length,3)
@@ -74,7 +75,7 @@ test('Buddy function calls, cache-inclusive input, duplicates and activity-only 
   assert.deepEqual(tools.find(r=>r.tool==='Claude Code'),{tool:'Claude Code',activeDays:1,sessions:1,tokens:null})
 })
 const sqlite=process.getBuiltinModule?.('node:sqlite')
-test('Qoder turn totals stay disjoint and Orca contributes activity only',{skip:!sqlite},t=>{
+test('Qoder turn totals stay disjoint and Orca contributes activity only',{skip:!sqlite},async t =>{
   const home=sandbox(t),ledger=inventory(2026)
   const config=join(home,process.platform==='win32'?'AppData/Roaming':process.platform==='darwin'?'Library/Application Support':'.config')
   for (const [folder,name] of [['Qoder','main.sqlite'],['orca','agent-session-domain.db']]) {
@@ -84,9 +85,13 @@ test('Qoder turn totals stay disjoint and Orca contributes activity only',{skip:
     else db.exec("CREATE TABLE journal_items(session_id,turn_completed_at); INSERT INTO journal_items VALUES('a',1780000000000)")
     db.close()
   }
-  const rows=scan({home,ledger}),s=stats(rows,2026)
-  assert.equal(s.totalTokens,500)
+  const compact = sessionId => ({sessionId,type:'system',timestamp:day,uuid:'compact-'+sessionId,
+    compactUsage:{input_tokens:40,cache_read_input_tokens:30,output_tokens:4}})
+  log(home,'.qoder-cn/projects',[compact('a'),compact('b'),compact('b')])
+  const rows=await scan({home,ledger}),s=stats(rows,2026)
+  assert.equal(s.totalTokens,544)
+  assert.equal(s.cacheReadTokens,30)
   assert.equal(s.unclassifiedTokens,500)
-  assert.equal(s.unpricedTokens,500)
+  assert.equal(s.unpricedTokens,544)
   assert.equal(ledger.summarize(rows,s.byTool).find(r=>r.tool==='Orca').activeDays,1)
 })

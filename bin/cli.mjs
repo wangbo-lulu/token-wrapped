@@ -12,7 +12,7 @@ import { demo, sampleHistory } from '../src/demo.mjs'
 import { render } from '../src/render.mjs'
 import { writeStory } from '../src/ai.mjs'
 
-const help = `token-wrapped 1.1.0
+const help = `token-wrapped 1.2.0
   --demo                Use fictional data only
   --year YYYY|all       Calendar year (default: this year)
   --lang en|zh          Language (default: en)
@@ -95,7 +95,7 @@ async function main() {
     delete process.env[key]
   }
   const ledger = inventory(o.year)
-  const rows = o.demo ? demo(o.year) : scan({ ...o, ledger })
+  const rows = o.demo ? demo(o.year) : await scan({ ...o, ledger })
   const result = stats(rows, o.year)
   result.ecosystem = ledger.summarize(rows, result.byTool)
   Object.assign(result, workspace(rows, result, { ...o, ledger, sample: o.demo && sampleHistory(o.year) }))
